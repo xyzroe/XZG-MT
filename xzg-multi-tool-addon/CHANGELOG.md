@@ -1,3 +1,11 @@
+## v0.3.9
+
+- fix(silabs): resync the bootloader menu with an RTS retry and skip re-entry before flashing (#122) by @xyzroe
+
+## 🐛 Bug Fixes
+
+- ci: move workflows to Node 24 (#120) by @xyzroe
+
 ## v0.3.8
 
 ## 🐛 Bug Fixes
