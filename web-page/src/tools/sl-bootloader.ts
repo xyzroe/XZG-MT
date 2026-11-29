@@ -84,3 +84,49 @@ export function checkGblMatchesChip(gbl: Uint8Array, chip: string): string | nul
   }
   return null;
 }
+
+export interface BlResyncDeps {
+  /** Sends "\n3\n" and resolves with the bootloader version once the menu answers, rejects on timeout. */
+  query: (timeoutMs: number) => Promise<string>;
+  /** Asserts RTS only (DTR released). Omit when the control lines are not driven directly (remote pin mode). */
+  holdRts?: () => Promise<void>;
+  /** Back to the idle line state used by the reset/entry sequences. */
+  releaseLines?: () => Promise<void>;
+  sleep: (ms: number) => Promise<void>;
+  log: (msg: string) => void;
+}
+
+/**
+ * Makes sure the Gecko Bootloader menu answers before an upload. A single short query is not enough:
+ * boards with a USB bridge that uses RTS as hardware-flow CTS (SLZB-07MG24, xyzroe/XZG-MT#116) stay silent while
+ * RTS is released, which every reset/entry sequence ends with. So after a miss we retry, assert RTS once and retry
+ * again; lines are released again when the menu never shows. Throws "Timeout waiting for bootloader version".
+ */
+export async function resyncBootloaderMenu(
+  deps: BlResyncDeps,
+  opts: { attempts?: number; timeoutMs?: number } = {},
+): Promise<string> {
+  const attempts = Math.max(1, opts.attempts ?? 3);
+  const timeoutMs = opts.timeoutMs ?? 1500;
+  let rtsHeld = false;
+  for (let i = 0; i < attempts; i++) {
+    // Second attempt: no answer in the idle line state -> try with RTS asserted (flow-control CTS)
+    if (i === 1 && deps.holdRts) {
+      deps.log("Bootloader menu silent, retrying with RTS asserted");
+      await deps.holdRts();
+      rtsHeld = true;
+      await deps.sleep(200);
+    } else if (i === 2 && rtsHeld && deps.releaseLines) {
+      await deps.releaseLines();
+      rtsHeld = false;
+      await deps.sleep(200);
+    }
+    try {
+      return await deps.query(timeoutMs);
+    } catch {
+      // try the next variant
+    }
+  }
+  if (rtsHeld && deps.releaseLines) await deps.releaseLines();
+  throw new Error("Timeout waiting for bootloader version");
+}

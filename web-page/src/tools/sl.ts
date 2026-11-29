@@ -5,8 +5,8 @@ import { crc16 } from "../utils/crc";
 import { XmodemCRCPacket, XModemPacketType, XMODEM_BLOCK_SIZE } from "../utils/xmodem";
 import { changeBaud } from "../flasher";
 import { SpinelClient } from "./spinel";
-import { makeReset } from "../utils/control";
-import { parseBootloaderBanner, SL_CHIP_UNKNOWN } from "./sl-bootloader";
+import { makeReset, holdRtsAsserted, releaseLines, canDriveRtsDirectly } from "../utils/control";
+import { parseBootloaderBanner, resyncBootloaderMenu, SL_CHIP_UNKNOWN } from "./sl-bootloader";
 import { planEui64Repair } from "./sl-eui64";
 import { parseVersionInfoBuild } from "./sl-version-info";
 
@@ -399,6 +399,7 @@ export class SilabsTools {
 
           // Wait for dataReceived() to process the response
           const timeout = setTimeout(() => {
+            clearInterval(checkInterval);
             reject(new Error("Timeout waiting for bootloader version"));
           }, timeoutMs);
 
@@ -416,6 +417,25 @@ export class SilabsTools {
         }
       })();
     });
+  }
+
+  /**
+   * Waits for the bootloader menu with retries (and an RTS-asserted retry on direct serial), see resyncBootloaderMenu.
+   * Cheap when the menu is already up, so it is also used to skip a needless bootloader re-entry before flashing.
+   */
+  public async resyncBootloader(opts: { attempts?: number; timeoutMs?: number } = {}): Promise<string> {
+    return resyncBootloaderMenu(
+      {
+        query: (t) => this.getBootloaderVersion(t, true),
+        holdRts: canDriveRtsDirectly() ? holdRtsAsserted : undefined,
+        releaseLines: canDriveRtsDirectly() ? releaseLines : undefined,
+        sleep: async (ms) => {
+          await sleep(ms);
+        },
+        log: this.logger,
+      },
+      opts,
+    );
   }
 
   private xmodemSendChunkOrEOT(): void {
@@ -542,7 +562,7 @@ export class SilabsTools {
           // console.log(`Flashing ${paddedFirmware.length} bytes (original: ${firmware.length})`);
 
           // First, query bootloader info (force fresh query to reset state machine)
-          await this.getBootloaderVersion(2000, true);
+          await this.resyncBootloader();
 
           // Give time for any buffered menu responses to be processed
           await sleep(200);
