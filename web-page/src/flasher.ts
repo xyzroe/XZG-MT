@@ -2453,12 +2453,26 @@ async function flash(detectedTiFamily?: TiChipFamily | null) {
   const startAddr = hexImage.startAddress;
   let data = hexImage.data;
 
-  // Ensure BSL mode before flashing/verifying depending on transport
-  try {
-    await enterBsl();
-    await sleep(500);
-  } catch (e: any) {
-    log("Enter BSL failed: " + (e?.message || String(e)));
+  // Ensure BSL mode before flashing/verifying depending on transport.
+  // Silabs: when the bootloader menu already answers (just detected), do not toggle the lines again: a second
+  // entry sequence ends with the lines released and some boards then stay silent (xyzroe/XZG-MT#116).
+  let alreadyInBootloader = false;
+  if (family === "sl" && sl_tools) {
+    try {
+      await sl_tools.resyncBootloader({ attempts: 2, timeoutMs: 1000 });
+      alreadyInBootloader = true;
+      log("Bootloader menu already answering, skipping re-entry");
+    } catch {
+      // not in the bootloader (application running): enter it below
+    }
+  }
+  if (!alreadyInBootloader) {
+    try {
+      await enterBsl();
+      await sleep(500);
+    } catch (e: any) {
+      log("Enter BSL failed: " + (e?.message || String(e)));
+    }
   }
 
   // Branch for Silabs vs TI vs ESP

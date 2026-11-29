@@ -1,7 +1,7 @@
 // Control configuration and helpers extracted from flasher.ts
 
-import { log } from "../ui";
-import { setLines } from "../flasher";
+import { log, invertLevel } from "../ui";
+import { setLines, activeConnection } from "../flasher";
 import { sleep } from "../utils/index";
 
 export type ControlConfig = {
@@ -172,4 +172,21 @@ export async function makeReset(implyGate: boolean) {
   }
 
   await sleep(1000);
+}
+
+/** RTS/DTR are driven directly through Web Serial (the only mode where "RTS asserted" is well defined). */
+export const canDriveRtsDirectly = () => activeConnection === "serial";
+
+/**
+ * Asserts the physical RTS signal with DTR released, whatever the invert setting is. Some USB bridges use RTS as
+ * hardware-flow CTS, so the chip only transmits while it is asserted (reset/entry sequences end with it released).
+ */
+export async function holdRtsAsserted() {
+  const inv = !!invertLevel?.checked;
+  // setLines(rst, bsl) drives RTS=rst, DTR=bsl and inverts both when invertLevel is on
+  await setLines(!inv, inv);
+}
+
+export async function releaseLines() {
+  await setLines(false, false);
 }

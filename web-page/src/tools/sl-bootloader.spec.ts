@@ -7,6 +7,8 @@ import {
   gblFlashStartAddress,
   gblFlashMap,
   checkGblMatchesChip,
+  resyncBootloaderMenu,
+  BlResyncDeps,
 } from "./sl-bootloader";
 
 const hex = (s: string) => Uint8Array.from(s.trim().split(/\s+/).map((h) => parseInt(h, 16)));
@@ -67,4 +69,84 @@ test("image for another chip family is refused, unknown chip only warns", () => 
   assert.equal(checkGblMatchesChip(gbl(0x4000), "SONOFF ZBDongle-E"), null);
   assert.match(checkGblMatchesChip(gbl(0x4000), SL_CHIP_UNKNOWN) ?? "", /not detectable/);
   assert.equal(checkGblMatchesChip(new Uint8Array(32), SL_CHIP_UNKNOWN), null);
+});
+
+// --- resyncBootloaderMenu (xyzroe/XZG-MT#116: SLZB-07MG24 stays silent while RTS is released) ---
+
+/** Fake chip: the menu answers only when `answer()` says so. Records the calls. */
+function fakeDeps(answer: (st: { rts: boolean; queries: number }) => boolean, withRts = true) {
+  const st = { rts: false, queries: 0, held: 0, released: 0, logs: [] as string[] };
+  const deps: BlResyncDeps = {
+    query: async () => {
+      st.queries++;
+      if (answer(st)) return "3.02.01";
+      throw new Error("Timeout waiting for bootloader version");
+    },
+    sleep: async () => {},
+    log: (m) => st.logs.push(m),
+  };
+  if (withRts) {
+    deps.holdRts = async () => {
+      st.rts = true;
+      st.held++;
+    };
+    deps.releaseLines = async () => {
+      st.rts = false;
+      st.released++;
+    };
+  }
+  return { deps, st };
+}
+
+test("resync: menu answers at once -> one query, lines untouched", async () => {
+  const { deps, st } = fakeDeps(() => true);
+  assert.equal(await resyncBootloaderMenu(deps), "3.02.01");
+  assert.equal(st.queries, 1);
+  assert.equal(st.held, 0);
+});
+
+test("resync: transient miss is retried without touching RTS only when no RTS control exists", async () => {
+  const { deps, st } = fakeDeps((s) => s.queries >= 2, false);
+  assert.equal(await resyncBootloaderMenu(deps), "3.02.01");
+  assert.equal(st.queries, 2);
+});
+
+test("resync: chip silent until RTS is asserted (hw-flow CTS) -> succeeds on the 2nd attempt and keeps RTS", async () => {
+  const { deps, st } = fakeDeps((s) => s.rts);
+  assert.equal(await resyncBootloaderMenu(deps), "3.02.01");
+  assert.equal(st.queries, 2);
+  assert.equal(st.held, 1);
+  assert.equal(st.released, 0);
+  assert.equal(st.rts, true);
+});
+
+test("resync: chip answers only with RTS released -> 3rd attempt releases the lines again", async () => {
+  // e.g. RTS is the reset pin: asserting it holds the chip in reset
+  const { deps, st } = fakeDeps((s) => !s.rts && s.queries >= 3);
+  assert.equal(await resyncBootloaderMenu(deps), "3.02.01");
+  assert.equal(st.queries, 3);
+  assert.equal(st.held, 1);
+  assert.equal(st.released, 1);
+  assert.equal(st.rts, false);
+});
+
+test("resync: never answers -> throws the usual timeout and leaves the lines released", async () => {
+  const { deps, st } = fakeDeps(() => false);
+  await assert.rejects(resyncBootloaderMenu(deps), /Timeout waiting for bootloader version/);
+  assert.equal(st.queries, 3);
+  assert.equal(st.rts, false);
+});
+
+test("resync: two-attempt pre-check (before flashing) ends with RTS released when silent", async () => {
+  const { deps, st } = fakeDeps(() => false);
+  await assert.rejects(resyncBootloaderMenu(deps, { attempts: 2, timeoutMs: 1000 }));
+  assert.equal(st.queries, 2);
+  assert.equal(st.released, 1);
+});
+
+test("resync: without RTS control (remote pin mode) there is no RTS nudge", async () => {
+  const { deps, st } = fakeDeps(() => false, false);
+  await assert.rejects(resyncBootloaderMenu(deps));
+  assert.equal(st.queries, 3);
+  assert.equal(st.held, 0);
 });
