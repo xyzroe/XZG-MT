@@ -1,3 +1,7 @@
+## v0.4.0
+
+- feat(silabs): enter the bootloader via EZSP and hold RTS for flow-control bridges (#123) by @xyzroe
+
 ## v0.3.9
 
 - fix(silabs): resync the bootloader menu with an RTS retry and skip re-entry before flashing (#122) by @xyzroe
