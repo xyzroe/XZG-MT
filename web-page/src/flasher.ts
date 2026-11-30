@@ -34,7 +34,14 @@ import {
   refreshNetworkFirmwareList,
 } from "./netfw";
 import { sleep, toHex, bufToHex } from "./utils";
-import { deriveControlConfig, ControlConfig, enterBootloader, makeReset } from "./utils/control";
+import {
+  deriveControlConfig,
+  ControlConfig,
+  enterBootloader,
+  makeReset,
+  setRtsHold,
+  releaseLines,
+} from "./utils/control";
 import { httpGetWithFallback, saveToFile } from "./utils/http";
 import { crc32 as computeCrc32 } from "./utils/crc";
 
@@ -200,7 +207,12 @@ chooseSerialBtn.addEventListener("click", async () => {
         writeLine: (data: string) => log(data),
         write: (data: string) => log(data),
       };
-      esploader = new ESPLoader({ transport, baudrate: br, terminal, romBaudrate: br });
+      esploader = new ESPLoader({
+        transport,
+        baudrate: br,
+        terminal,
+        romBaudrate: br,
+      });
       log("Connecting to ESP...");
 
       activeConnection = "serial";
@@ -209,7 +221,9 @@ chooseSerialBtn.addEventListener("click", async () => {
 
       const chipDesc = await esploader.main("default_reset");
 
-      if (chipModelEl) chipModelEl.value = chipDesc || (esploader as any).chip.CHIP_NAME || "ESP Unknown";
+      if (chipModelEl)
+        chipModelEl.value =
+          chipDesc || (esploader as any).chip.CHIP_NAME || "ESP Unknown";
       refreshNetworkFirmwareList(chipModelEl?.value).catch((e) =>
         log("Network FW list fetch failed: " + (e?.message || String(e))),
       );
@@ -403,7 +417,8 @@ netFwSelect?.addEventListener("change", async () => {
   if (!link) return;
   try {
     const bytes = await fetchFirmwareBytes(link);
-    if (loadId !== firmwareLoadId || selectedFamily !== getSelectedFamily()) return;
+    if (loadId !== firmwareLoadId || selectedFamily !== getSelectedFamily())
+      return;
     loadFirmwareImage(bytes, "network");
     updateOptionsStateForFile(true);
   } catch (e: any) {
@@ -424,10 +439,13 @@ localFile.addEventListener("change", async () => {
     return;
   }
   try {
-    log(`File selected: ${f.name} size=${f.size} bytes type=${f.type || "unknown"}`);
+    log(
+      `File selected: ${f.name} size=${f.size} bytes type=${f.type || "unknown"}`,
+    );
     // Read explicitly using slice to ensure full file read
     const buf = await f.slice(0, f.size).arrayBuffer();
-    if (loadId !== firmwareLoadId || selectedFamily !== getSelectedFamily()) return;
+    if (loadId !== firmwareLoadId || selectedFamily !== getSelectedFamily())
+      return;
     //log(`ArrayBuffer read: ${buf.byteLength} bytes`);
     // If lengths differ, fail early so we can debug
     if (buf.byteLength !== f.size) {
@@ -446,20 +464,30 @@ localFile.addEventListener("change", async () => {
 
 function loadFirmwareImage(bytes: Uint8Array, source: string): void {
   const family = getSelectedFamily();
-  if (family === "ti" && isLikelyIntelHexPreview(new TextDecoder().decode(bytes.subarray(0, 4096)))) {
+  if (
+    family === "ti" &&
+    isLikelyIntelHexPreview(new TextDecoder().decode(bytes.subarray(0, 4096)))
+  ) {
     const segments = parseM33Hex(bytes);
     if (segments.some((s) => s.address >= CC2674P10_PROFILE.memory.ccfgBase)) {
-      const totalBytes = segments.reduce((total, segment) => total + segment.data.length, 0);
+      const totalBytes = segments.reduce(
+        (total, segment) => total + segment.data.length,
+        0,
+      );
       m33Segments = segments;
       hexImage = { startAddress: segments[0].address, data: segments[0].data };
-      log(`CC13x4/CC26x4 HEX loaded (${source}): ${segments.length} segment(s), ${totalBytes} bytes`);
+      log(
+        `CC13x4/CC26x4 HEX loaded (${source}): ${segments.length} segment(s), ${totalBytes} bytes`,
+      );
       return;
     }
   }
   const img = parseImageFromBuffer(bytes, family === "arduino" ? 0xff : 0x00);
   hexImage = img;
   m33Segments = null;
-  log(`Image loaded (${source}): ${img.data.length} bytes, start ${toHex(img.startAddress, 8)}`);
+  log(
+    `Image loaded (${source}): ${img.data.length} bytes, start ${toHex(img.startAddress, 8)}`,
+  );
 }
 
 netFwRefreshBtn?.addEventListener("click", () => {
@@ -541,7 +569,10 @@ pingBtn?.addEventListener("click", async () => {
       return;
     }
     if (!ti_tools) throw new Error("TiTools not initialized");
-    if (isBootloaderOnlyMode()) throw new Error("Application ping is unavailable while Already in BSL is enabled");
+    if (isBootloaderOnlyMode())
+      throw new Error(
+        "Application ping is unavailable while Already in BSL is enabled",
+      );
     log("Pinging application...");
     const ok = await ti_tools.pingApp();
     if (!ok) throw new Error("Ping failed");
@@ -559,7 +590,9 @@ getVersionBtn?.addEventListener("click", async () => {
     if (family === "ti") {
       if (!ti_tools) throw new Error("TiTools not initialized");
       if (isBootloaderOnlyMode()) {
-        throw new Error("Application firmware version is unavailable while Already in BSL is enabled");
+        throw new Error(
+          "Application firmware version is unavailable while Already in BSL is enabled",
+        );
       }
 
       // Try Zigbee first
@@ -593,7 +626,11 @@ getVersionBtn?.addEventListener("click", async () => {
       if (!sl_tools) throw "SilabsTools not initialized"; //sl_tools = new SilabsTools(getActiveLink());
       const result = await sl_tools.probe(
         "auto",
-        findBaudToggle?.checked ? "auto" : bitrateInput ? Number(bitrateInput.value) || 115200 : 115200,
+        findBaudToggle?.checked
+          ? "auto"
+          : bitrateInput
+            ? Number(bitrateInput.value) || 115200
+            : 115200,
         true,
         implyGateToggle?.checked ?? true,
       );
@@ -618,7 +655,8 @@ btnNvWrite?.addEventListener("click", async () => {
     try {
       // Open file picker on demand
       let text: string | null = null;
-      const hasPicker = typeof (window as any).showOpenFilePicker === "function";
+      const hasPicker =
+        typeof (window as any).showOpenFilePicker === "function";
       if (hasPicker) {
         try {
           const handles = await (window as any).showOpenFilePicker({
@@ -746,7 +784,8 @@ function energyCollapse() {
 function energyStartHold() {
   energyClearHold();
   let left = ENERGY_HOLD_SECONDS;
-  const render = () => energyProgress((left / ENERGY_HOLD_SECONDS) * 100, `Hiding in ${left}s`);
+  const render = () =>
+    energyProgress((left / ENERGY_HOLD_SECONDS) * 100, `Hiding in ${left}s`);
   render();
   energyHoldTimer = window.setInterval(() => {
     left--;
@@ -777,7 +816,10 @@ btnEnergyScan?.addEventListener("click", async () => {
     } while (energyScanRepeat?.checked && !energyScanStop && sl_tools);
     log("EZSP energy scan completed");
   } catch (error: unknown) {
-    log("EZSP energy scan failed: " + (error instanceof Error ? error.message : String(error)));
+    log(
+      "EZSP energy scan failed: " +
+        (error instanceof Error ? error.message : String(error)),
+    );
   } finally {
     btnEnergyScan!.disabled = false;
     btnEnergyScanStop!.disabled = true;
@@ -804,7 +846,9 @@ btnSilabsSniffStart?.addEventListener("click", async () => {
         const hex = Array.from(event.data)
           .map((byte) => byte.toString(16).padStart(2, "0"))
           .join("");
-        log(`Sniff ch ${event.channel || channel} RSSI ${event.rssi} dBm LQI ${event.linkQuality}: ${hex}`);
+        log(
+          `Sniff ch ${event.channel || channel} RSSI ${event.rssi} dBm LQI ${event.linkQuality}: ${hex}`,
+        );
       }
     });
     await sl_tools.startPacketMonitor(channel);
@@ -814,7 +858,10 @@ btnSilabsSniffStart?.addEventListener("click", async () => {
     slPacketListenerRemove?.();
     slPacketListenerRemove = null;
     btnSilabsSniffStart!.disabled = false;
-    log("EZSP packet monitor failed: " + (error instanceof Error ? error.message : String(error)));
+    log(
+      "EZSP packet monitor failed: " +
+        (error instanceof Error ? error.message : String(error)),
+    );
   }
 });
 
@@ -824,7 +871,10 @@ btnSilabsSniffStop?.addEventListener("click", async () => {
     await sl_tools?.stopPacketMonitor();
     log("EZSP packet monitor stopped");
   } catch (error: unknown) {
-    log("Failed to stop EZSP packet monitor: " + (error instanceof Error ? error.message : String(error)));
+    log(
+      "Failed to stop EZSP packet monitor: " +
+        (error instanceof Error ? error.message : String(error)),
+    );
   } finally {
     slPacketListenerRemove?.();
     slPacketListenerRemove = null;
@@ -846,17 +896,21 @@ btnSilabsEui64Check?.addEventListener("click", async () => {
     // Network init leaves the NCP running a network until its next reset
     await performReset();
     await sleep(1000);
-    const result = await sl_tools.checkEui64Mismatch((nodeEui64, trustCenterEui64) =>
-      window.confirm(
-        `EUI64 mismatch: node ${nodeEui64}, Trust Center ${trustCenterEui64}.\n\nRewrite the Trust Center token with the node EUI64? Back up the NVM3 tokens first.`,
-      ),
+    const result = await sl_tools.checkEui64Mismatch(
+      (nodeEui64, trustCenterEui64) =>
+        window.confirm(
+          `EUI64 mismatch: node ${nodeEui64}, Trust Center ${trustCenterEui64}.\n\nRewrite the Trust Center token with the node EUI64? Back up the NVM3 tokens first.`,
+        ),
     );
     if (result === "fixed") {
       await performReset();
       log("Device reset after the EUI64 repair");
     }
   } catch (error: unknown) {
-    log("EUI64 check failed: " + (error instanceof Error ? error.message : String(error)));
+    log(
+      "EUI64 check failed: " +
+        (error instanceof Error ? error.message : String(error)),
+    );
   } finally {
     btnSilabsEui64Check!.disabled = false;
   }
@@ -898,7 +952,11 @@ btnIeeeWrite?.addEventListener("click", async () => {
       } else {
         log(`Primary IEEE address written: ${addr}`);
       }
-      log(isBootloaderOnlyMode() ? "Keeping device in ROM BSL..." : "Resetting device...");
+      log(
+        isBootloaderOnlyMode()
+          ? "Keeping device in ROM BSL..."
+          : "Resetting device...",
+      );
       try {
         await performReset();
       } catch {
@@ -941,7 +999,9 @@ startFlashBtn.addEventListener("click", async () => {
 
       // Check if firmware is loaded
       if (!hexImage) {
-        throw new Error("No firmware loaded. Please select a firmware file first.");
+        throw new Error(
+          "No firmware loaded. Please select a firmware file first.",
+        );
       }
 
       flashWarning?.classList.remove("d-none");
@@ -968,7 +1028,11 @@ startFlashBtn.addEventListener("click", async () => {
         } else if (optVerify.checked) {
           // Only verify without writing
           log("Verify-only mode: reading flash and comparing...");
-          const readData = await arduinoTools.readFlash(0, firmware.length, pageSize);
+          const readData = await arduinoTools.readFlash(
+            0,
+            firmware.length,
+            pageSize,
+          );
 
           // Compare
           let errors = 0;
@@ -979,7 +1043,10 @@ startFlashBtn.addEventListener("click", async () => {
                 log(
                   `Verify error at 0x${i.toString(16)}: expected 0x${firmware[i]
                     .toString(16)
-                    .padStart(2, "0")}, got 0x${readData[i].toString(16).padStart(2, "0")}`,
+                    .padStart(
+                      2,
+                      "0",
+                    )}, got 0x${readData[i].toString(16).padStart(2, "0")}`,
                 );
               }
             }
@@ -1009,7 +1076,8 @@ startFlashBtn.addEventListener("click", async () => {
       return true;
     } else if (family === "telink") {
       // Telink flashing
-      if (!telinkTools && !telinkPgmTools) throw new Error("Any TelinkTools not initialized");
+      if (!telinkTools && !telinkPgmTools)
+        throw new Error("Any TelinkTools not initialized");
       // Load files from multiFilesContainer
 
       if (optErase.checked && eraseMethodWrap?.value === EraseMethod.FULL) {
@@ -1025,14 +1093,22 @@ startFlashBtn.addEventListener("click", async () => {
       }
 
       if (optWrite.checked) {
-        const files: { filename: string; data: string; startAddress: number }[] = [];
+        const files: {
+          filename: string;
+          data: string;
+          startAddress: number;
+        }[] = [];
         if (multiFilesContainer) {
           if (files.length === 0) {
             const rows = document.querySelectorAll(".multi-file-row");
             for (let i = 0; i < rows.length; i++) {
               const row = rows[i];
-              const addrInput = row.querySelector(".multi-addr-input") as HTMLInputElement;
-              const fileInput = row.querySelector(".multi-file-input") as HTMLInputElement;
+              const addrInput = row.querySelector(
+                ".multi-addr-input",
+              ) as HTMLInputElement;
+              const fileInput = row.querySelector(
+                ".multi-file-input",
+              ) as HTMLInputElement;
 
               const file = fileInput.files?.[0];
               if (!file) continue; // Skip empty rows
@@ -1044,32 +1120,54 @@ startFlashBtn.addEventListener("click", async () => {
 
               log(`Reading ${file.name} for address 0x${addr.toString(16)}...`);
               const data = await readAsBinaryString(file);
-              files.push({ filename: file.name, data: data, startAddress: addr });
+              files.push({
+                filename: file.name,
+                data: data,
+                startAddress: addr,
+              });
             }
           }
 
           // Check if we have at least one file
           if (files.length === 0) {
-            throw new Error("No firmware files selected. Please select firmware files first.");
+            throw new Error(
+              "No firmware files selected. Please select firmware files first.",
+            );
           }
 
           // Flash each file
           flashWarning?.classList.remove("d-none");
           try {
             for (const file of files) {
-              log(`Flashing file: ${file.filename}, ${file.data.length} bytes...`);
+              log(
+                `Flashing file: ${file.filename}, ${file.data.length} bytes...`,
+              );
               // Convert string to Uint8Array for flash method
               const dataArray = new Uint8Array(file.data.length);
               for (let i = 0; i < file.data.length; i++) {
                 dataArray[i] = file.data.charCodeAt(i) & 0xff;
               }
               let sectorErase = false;
-              if (optErase.checked && eraseMethodWrap?.value === EraseMethod.SECTOR) {
+              if (
+                optErase.checked &&
+                eraseMethodWrap?.value === EraseMethod.SECTOR
+              ) {
                 sectorErase = true;
               }
-              if (telinkTools) await telinkTools.flash(dataArray, file.startAddress, sectorErase, optVerify.checked);
+              if (telinkTools)
+                await telinkTools.flash(
+                  dataArray,
+                  file.startAddress,
+                  sectorErase,
+                  optVerify.checked,
+                );
               else if (telinkPgmTools)
-                await telinkPgmTools.flash(dataArray, file.startAddress, sectorErase, optVerify.checked);
+                await telinkPgmTools.flash(
+                  dataArray,
+                  file.startAddress,
+                  sectorErase,
+                  optVerify.checked,
+                );
               log(`Flashing of ${file.filename} complete!`);
             }
 
@@ -1123,16 +1221,23 @@ startFlashBtn.addEventListener("click", async () => {
           if (!sl_tools) throw "SilabsTools not initialized"; //sl_tools = new SilabsTools(getActiveLink());
           const result = await sl_tools.probe(
             "auto",
-            findBaudToggle?.checked ? "auto" : bitrateInput ? Number(bitrateInput.value) || 115200 : 115200,
+            findBaudToggle?.checked
+              ? "auto"
+              : bitrateInput
+                ? Number(bitrateInput.value) || 115200
+                : 115200,
             true,
             implyGateToggle?.checked ?? true,
           );
           if (firmwareVersionEl) firmwareVersionEl.value = result.version;
           if (result.bootloaderOnly)
-            log("Upload was accepted but no application started: the image is probably built for a different EFR32 series");
+            log(
+              "Upload was accepted but no application started: the image is probably built for a different EFR32 series",
+            );
           if (chipModelEl) chipModelEl.value = slChipFromProbe(result);
-          await refreshNetworkFirmwareList(chipModelEl?.value || "").catch((e) =>
-            log("Network FW list fetch failed: " + (e?.message || String(e))),
+          await refreshNetworkFirmwareList(chipModelEl?.value || "").catch(
+            (e) =>
+              log("Network FW list fetch failed: " + (e?.message || String(e))),
           );
         }
         if (family === "ti") {
@@ -1152,10 +1257,12 @@ startFlashBtn.addEventListener("click", async () => {
               await sleep(1000);
               const rcpInfo = await ti_tools.detectOpenThreadRcp();
               if (rcpInfo) {
-                if (firmwareVersionEl) firmwareVersionEl.value = rcpInfo.version;
+                if (firmwareVersionEl)
+                  firmwareVersionEl.value = rcpInfo.version;
                 log(`OpenThread RCP version: ${rcpInfo.version}`);
               }
-              const originalBaudRate = parseInt(bitrateInput.value, 10) || 115200;
+              const originalBaudRate =
+                parseInt(bitrateInput.value, 10) || 115200;
               await changeBaud(originalBaudRate);
             }
           }
@@ -1214,9 +1321,15 @@ swireFlashBtn.addEventListener("click", async () => {
   });
 });
 
-bslUrlSelect?.addEventListener("change", () => applySelectToInput(bslUrlSelect, bslUrlInput));
-rstUrlSelect?.addEventListener("change", () => applySelectToInput(rstUrlSelect, rstUrlInput));
-baudUrlSelect?.addEventListener("change", () => applySelectToInput(baudUrlSelect, baudUrlInput));
+bslUrlSelect?.addEventListener("change", () =>
+  applySelectToInput(bslUrlSelect, bslUrlInput),
+);
+rstUrlSelect?.addEventListener("change", () =>
+  applySelectToInput(rstUrlSelect, rstUrlInput),
+);
+baudUrlSelect?.addEventListener("change", () =>
+  applySelectToInput(baudUrlSelect, baudUrlInput),
+);
 
 btnClearLog?.addEventListener("click", () => {
   logEl.innerHTML = "";
@@ -1226,8 +1339,13 @@ btnCopyLog?.addEventListener("click", async () => {
   const lines = Array.from(logEl.querySelectorAll<HTMLElement>(".log-line"))
     .filter((el) => {
       // when showIo is unchecked, omit RX/TX lines (they have classes log-rx / log-tx)
-      if (typeof showIoEl !== "undefined" && showIoEl !== null && !showIoEl.checked) {
-        if (el.classList.contains("log-rx") || el.classList.contains("log-tx")) return false;
+      if (
+        typeof showIoEl !== "undefined" &&
+        showIoEl !== null &&
+        !showIoEl.checked
+      ) {
+        if (el.classList.contains("log-rx") || el.classList.contains("log-tx"))
+          return false;
       }
       return true;
     })
@@ -1250,7 +1368,8 @@ connectDebuggerBtn?.addEventListener("click", async () => {
       ccDebugger = null;
       if (connectDebuggerBtn) {
         connectDebuggerBtn.classList.replace("btn-danger", "btn-primary");
-        connectDebuggerBtn.innerHTML = '<i class="bi bi-usb-plug-fill me-1"></i>Connect Debugger';
+        connectDebuggerBtn.innerHTML =
+          '<i class="bi bi-usb-plug-fill me-1"></i>Connect Debugger';
       }
       if (debugModelEl) debugModelEl.value = "";
       if (debugManufEl) debugManufEl.value = "";
@@ -1280,22 +1399,29 @@ connectDebuggerBtn?.addEventListener("click", async () => {
 
       if (connectDebuggerBtn) {
         connectDebuggerBtn.classList.replace("btn-primary", "btn-danger");
-        connectDebuggerBtn.innerHTML = '<i class="bi bi-x-octagon-fill me-1"></i>Disconnect';
+        connectDebuggerBtn.innerHTML =
+          '<i class="bi bi-x-octagon-fill me-1"></i>Disconnect';
       }
       loaderConnectWrap?.classList.add("d-none");
 
       const info = await ccDebugger.getDeviceInfo();
 
-      if (debugModelEl) debugModelEl.value = ccDebugger.device?.productName || "";
-      if (debugManufEl) debugManufEl.value = ccDebugger.device?.manufacturerName || "";
-      if (debugSerialEl) debugSerialEl.value = ccDebugger.device?.serialNumber || "";
+      if (debugModelEl)
+        debugModelEl.value = ccDebugger.device?.productName || "";
+      if (debugManufEl)
+        debugManufEl.value = ccDebugger.device?.manufacturerName || "";
+      if (debugSerialEl)
+        debugSerialEl.value = ccDebugger.device?.serialNumber || "";
       if (debugFwVersionEl)
-        debugFwVersionEl.value = `v${(info.fwVersion >> 8).toString(16)}.${(info.fwVersion & 0xff)
+        debugFwVersionEl.value = `v${(info.fwVersion >> 8).toString(16)}.${(
+          info.fwVersion & 0xff
+        )
           .toString(16)
           .toUpperCase()}`;
 
       // Read target info
-      if (targetIdEl) targetIdEl.value = `CC${info.chipId.toString(16).toUpperCase()}`;
+      if (targetIdEl)
+        targetIdEl.value = `CC${info.chipId.toString(16).toUpperCase()}`;
 
       const ieee = await ccDebugger.readIEEEAddress();
       if (targetIeeeEl) targetIeeeEl.value = ieee;
@@ -1327,7 +1453,9 @@ readFlashBtn?.addEventListener("click", async () => {
       if (!isBootloaderOnlyMode()) await tryHighBaud();
       await enterBsl();
       await sleep(500);
-      await ti_tools.dumpFlash(!isBootloaderOnlyMode() || tiDeviceInfo === null);
+      await ti_tools.dumpFlash(
+        !isBootloaderOnlyMode() || tiDeviceInfo === null,
+      );
 
       const originalBaudRate = parseInt(bitrateInput.value, 10) || 115200;
       await changeBaud(originalBaudRate);
@@ -1376,7 +1504,8 @@ connectLoaderBtn?.addEventListener("click", async () => {
       serial = null;
       if (connectLoaderBtn) {
         connectLoaderBtn.classList.replace("btn-danger", "btn-warning");
-        connectLoaderBtn.innerHTML = '<i class="bi bi-usb-plug-fill me-1"></i>Connect Loader';
+        connectLoaderBtn.innerHTML =
+          '<i class="bi bi-usb-plug-fill me-1"></i>Connect Loader';
       }
       if (targetIdEl) targetIdEl.value = "";
       if (targetIeeeEl) targetIeeeEl.value = "";
@@ -1425,7 +1554,9 @@ connectLoaderBtn?.addEventListener("click", async () => {
 
       const link = getActiveLink();
       if (!link) {
-        throw new Error("No active connection. Please connect Serial or TCP first.");
+        throw new Error(
+          "No active connection. Please connect Serial or TCP first.",
+        );
       }
 
       ccLoader = new CCLoader(link);
@@ -1438,7 +1569,8 @@ connectLoaderBtn?.addEventListener("click", async () => {
 
       if (connectLoaderBtn) {
         connectLoaderBtn.classList.replace("btn-warning", "btn-danger");
-        connectLoaderBtn.innerHTML = '<i class="bi bi-x-octagon-fill me-1"></i>Disconnect Loader';
+        connectLoaderBtn.innerHTML =
+          '<i class="bi bi-x-octagon-fill me-1"></i>Disconnect Loader';
       }
       debuggerOptionWrap?.classList.add("d-none");
       debuggerConnectWrap?.classList.add("d-none");
@@ -1493,15 +1625,19 @@ mdnsSelect?.addEventListener("change", () => {
 btnAddEspFile?.addEventListener("click", addMultiFileRow);
 
 function applyControlConfig(cfg: ControlConfig) {
-  if (pinModeSelect && cfg.pinMode !== undefined) pinModeSelect.checked = cfg.pinMode;
+  if (pinModeSelect && cfg.pinMode !== undefined)
+    pinModeSelect.checked = cfg.pinMode;
 
-  if (invertLevel && cfg.invertLevel !== undefined) invertLevel.checked = cfg.invertLevel;
+  if (invertLevel && cfg.invertLevel !== undefined)
+    invertLevel.checked = cfg.invertLevel;
 
   if (bslUrlSelect) {
     if (cfg.bslValue !== undefined) bslUrlSelect.value = cfg.bslValue;
     else {
       // if in bslUrlSelect options there is an option with name matching zb:boot, select it
-      const zbBootOption = Array.from(bslUrlSelect.options).find((opt) => opt.text === "zb:boot");
+      const zbBootOption = Array.from(bslUrlSelect.options).find(
+        (opt) => opt.text === "zb:boot",
+      );
       if (zbBootOption) bslUrlSelect.value = zbBootOption.value;
     }
     applySelectToInput(bslUrlSelect, bslUrlInput);
@@ -1511,7 +1647,9 @@ function applyControlConfig(cfg: ControlConfig) {
     if (cfg.rstValue !== undefined) rstUrlSelect.value = cfg.rstValue;
     else {
       // if in rstUrlSelect options there is an option matching zb:reset, select it
-      const zbResetOption = Array.from(rstUrlSelect.options).find((opt) => opt.text === "zb:reset");
+      const zbResetOption = Array.from(rstUrlSelect.options).find(
+        (opt) => opt.text === "zb:reset",
+      );
       if (zbResetOption) rstUrlSelect.value = zbResetOption.value;
     }
     applySelectToInput(rstUrlSelect, rstUrlInput);
@@ -1559,7 +1697,11 @@ function buildCtrlUrl(template: string, setVal?: number): string {
   return t;
 }
 
-async function sendCtrlUrl(template: string, setVal?: number, method: "GET" | "POST" = "GET"): Promise<void> {
+async function sendCtrlUrl(
+  template: string,
+  setVal?: number,
+  method: "GET" | "POST" = "GET",
+): Promise<void> {
   const url = buildCtrlUrl(template, setVal);
   //log(`HTTP: ${method} ${url}`);
   const r = await httpGetWithFallback(url, 8000, method);
@@ -1579,19 +1721,37 @@ export function getSelectedFamily(): string {
 
 // Settings: store bridge host/port in localStorage
 function getBridgeBase(base: string): string {
-  const host = bridgeHostInput?.value?.trim() || localStorage.getItem("bridgeHost") || "127.0.0.1";
-  const port = Number(bridgePortInput?.value || localStorage.getItem("bridgePort") || 8765) || 8765;
+  const host =
+    bridgeHostInput?.value?.trim() ||
+    localStorage.getItem("bridgeHost") ||
+    "127.0.0.1";
+  const port =
+    Number(
+      bridgePortInput?.value || localStorage.getItem("bridgePort") || 8765,
+    ) || 8765;
   return `${base}://${host}:${port}`;
 }
 
 export function saveBridgeSettings() {
-  if (bridgeHostInput) localStorage.setItem("bridgeHost", bridgeHostInput.value.trim() || "127.0.0.1");
-  if (bridgePortInput) localStorage.setItem("bridgePort", String(Number(bridgePortInput.value || 8765) || 8765));
+  if (bridgeHostInput)
+    localStorage.setItem(
+      "bridgeHost",
+      bridgeHostInput.value.trim() || "127.0.0.1",
+    );
+  if (bridgePortInput)
+    localStorage.setItem(
+      "bridgePort",
+      String(Number(bridgePortInput.value || 8765) || 8765),
+    );
 }
 
 // init from localStorage
-if (bridgeHostInput) bridgeHostInput.value = localStorage.getItem("bridgeHost") || bridgeHostInput.value;
-if (bridgePortInput) bridgePortInput.value = localStorage.getItem("bridgePort") || bridgePortInput.value;
+if (bridgeHostInput)
+  bridgeHostInput.value =
+    localStorage.getItem("bridgeHost") || bridgeHostInput.value;
+if (bridgePortInput)
+  bridgePortInput.value =
+    localStorage.getItem("bridgePort") || bridgePortInput.value;
 
 // Auto-fill bridge host/port from current page URL when opened as http://HOST:PORT
 // if no values are already stored in localStorage.
@@ -1606,7 +1766,13 @@ try {
   const isIpLike = isIpv4 || loc.hostname.includes(":"); // quick IPv6-ish check
   const hasPort = !!loc.port;
 
-  if (isHttp && (isLocalhost || isIpLike) && !storedHost && !storedPort && (hasPort || isLocalhost)) {
+  if (
+    isHttp &&
+    (isLocalhost || isIpLike) &&
+    !storedHost &&
+    !storedPort &&
+    (hasPort || isLocalhost)
+  ) {
     const host = loc.hostname;
     //const port = loc.port ? String(Number(loc.port) || 8765) : "8765";
     const port = "8765";
@@ -1625,26 +1791,38 @@ function loadCtrlSettings() {
     const mode = localStorage.getItem("pinModeSelect");
     if (pinModeSelect && mode !== null) pinModeSelect.checked = mode === "1";
 
-    if (bslUrlInput) bslUrlInput.value = localStorage.getItem("bslUrlInput") || bslUrlInput.value;
-    if (rstUrlInput) rstUrlInput.value = localStorage.getItem("rstUrlInput") || rstUrlInput.value;
-    if (baudUrlInput) baudUrlInput.value = localStorage.getItem("baudUrlInput") || baudUrlInput.value;
+    if (bslUrlInput)
+      bslUrlInput.value =
+        localStorage.getItem("bslUrlInput") || bslUrlInput.value;
+    if (rstUrlInput)
+      rstUrlInput.value =
+        localStorage.getItem("rstUrlInput") || rstUrlInput.value;
+    if (baudUrlInput)
+      baudUrlInput.value =
+        localStorage.getItem("baudUrlInput") || baudUrlInput.value;
 
     const invertLevelValue = localStorage.getItem("invertLevel");
-    if (invertLevel && invertLevelValue !== null) invertLevel.checked = invertLevelValue === "1";
+    if (invertLevel && invertLevelValue !== null)
+      invertLevel.checked = invertLevelValue === "1";
 
     const implyGateValue = localStorage.getItem("implyGate");
-    if (implyGateToggle && implyGateValue !== null) implyGateToggle.checked = implyGateValue === "1";
+    if (implyGateToggle && implyGateValue !== null)
+      implyGateToggle.checked = implyGateValue === "1";
 
     const findBaudValue = localStorage.getItem("findBaud");
-    if (findBaudToggle && findBaudValue !== null) findBaudToggle.checked = findBaudValue === "1";
+    if (findBaudToggle && findBaudValue !== null)
+      findBaudToggle.checked = findBaudValue === "1";
 
     const bitrateValue = localStorage.getItem("bitrateInput");
-    if (bitrateInput && bitrateValue !== null) bitrateInput.value = bitrateValue;
+    if (bitrateInput && bitrateValue !== null)
+      bitrateInput.value = bitrateValue;
 
     const savedFamily = localStorage.getItem("chip_family");
     if (savedFamily) {
       const { setSelectedFamilyValue, FAMILY_VALUES } = require("./ui");
-      const validFamily = FAMILY_VALUES.includes(savedFamily as any) ? savedFamily : "ti";
+      const validFamily = FAMILY_VALUES.includes(savedFamily as any)
+        ? savedFamily
+        : "ti";
       setSelectedFamilyValue(validFamily);
       updateUIForFamily();
     }
@@ -1655,7 +1833,8 @@ function loadCtrlSettings() {
       updateTelinkOptionsUI(telinkMethodValue);
     }
     const telinkFamilyValue = localStorage.getItem("telinkFamilySelect");
-    if (telinkFamilySelect && telinkFamilyValue !== null) telinkFamilySelect.value = telinkFamilyValue;
+    if (telinkFamilySelect && telinkFamilyValue !== null)
+      telinkFamilySelect.value = telinkFamilyValue;
   } catch {
     // ignore
   }
@@ -1663,19 +1842,29 @@ function loadCtrlSettings() {
 
 export function saveCtrlSettings() {
   try {
-    if (pinModeSelect) localStorage.setItem("pinModeSelect", pinModeSelect.checked ? "1" : "0");
-    if (bslUrlInput) localStorage.setItem("bslUrlInput", bslUrlInput.value.trim());
-    if (rstUrlInput) localStorage.setItem("rstUrlInput", rstUrlInput.value.trim());
-    if (baudUrlInput) localStorage.setItem("baudUrlInput", baudUrlInput.value.trim());
-    if (invertLevel) localStorage.setItem("invertLevel", invertLevel.checked ? "1" : "0");
-    if (implyGateToggle) localStorage.setItem("implyGate", implyGateToggle.checked ? "1" : "0");
-    if (findBaudToggle) localStorage.setItem("findBaud", findBaudToggle.checked ? "1" : "0");
-    if (bitrateInput) localStorage.setItem("bitrateInput", bitrateInput.value.trim());
+    if (pinModeSelect)
+      localStorage.setItem("pinModeSelect", pinModeSelect.checked ? "1" : "0");
+    if (bslUrlInput)
+      localStorage.setItem("bslUrlInput", bslUrlInput.value.trim());
+    if (rstUrlInput)
+      localStorage.setItem("rstUrlInput", rstUrlInput.value.trim());
+    if (baudUrlInput)
+      localStorage.setItem("baudUrlInput", baudUrlInput.value.trim());
+    if (invertLevel)
+      localStorage.setItem("invertLevel", invertLevel.checked ? "1" : "0");
+    if (implyGateToggle)
+      localStorage.setItem("implyGate", implyGateToggle.checked ? "1" : "0");
+    if (findBaudToggle)
+      localStorage.setItem("findBaud", findBaudToggle.checked ? "1" : "0");
+    if (bitrateInput)
+      localStorage.setItem("bitrateInput", bitrateInput.value.trim());
 
     localStorage.setItem("chip_family", getSelectedFamily());
 
-    if (telinkMethodSelect) localStorage.setItem("telinkMethodSelect", telinkMethodSelect.value);
-    if (telinkFamilySelect) localStorage.setItem("telinkFamilySelect", telinkFamilySelect.value);
+    if (telinkMethodSelect)
+      localStorage.setItem("telinkMethodSelect", telinkMethodSelect.value);
+    if (telinkFamilySelect)
+      localStorage.setItem("telinkFamilySelect", telinkFamilySelect.value);
   } catch {
     // ignore
   }
@@ -1758,7 +1947,10 @@ function fwProgressReset(text = "") {
 }
 
 // Button status helper: show spinner while running, then ✅ or ❌, revert after 3 seconds
-async function withButtonStatus(btn: HTMLButtonElement, fn: () => Promise<boolean | void>): Promise<void> {
+async function withButtonStatus(
+  btn: HTMLButtonElement,
+  fn: () => Promise<boolean | void>,
+): Promise<void> {
   // Remove any existing status indicator
   btn.querySelectorAll(".btn-status").forEach((el) => el.remove());
   const originalDisabled = btn.disabled;
@@ -1766,7 +1958,8 @@ async function withButtonStatus(btn: HTMLButtonElement, fn: () => Promise<boolea
   btn.setAttribute("aria-busy", "true");
   const status = document.createElement("span");
   status.className = "btn-status ms-2 d-inline-flex align-items-center";
-  status.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+  status.innerHTML =
+    '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
   btn.appendChild(status);
   let ok = true;
   try {
@@ -1853,7 +2046,9 @@ function startMonitorOnlyConnection(transport: string): void {
 // Unified: enter BSL for current transport (optimized per concept)
 async function enterBsl(): Promise<void> {
   if (isBootloaderOnlyMode()) {
-    log("Already in BSL mode: keeping the current transport and skipping boot/reset control");
+    log(
+      "Already in BSL mode: keeping the current transport and skipping boot/reset control",
+    );
     return;
   }
 
@@ -1980,7 +2175,9 @@ async function performReset(): Promise<void> {
 // Read chip information in BSL mode (no mode changes)
 // showBusy controls whether to toggle the global device spinner inside this function.
 // For the initial connect flow, we manage the spinner at a higher level and pass false here.
-async function readChipInfo(showBusy: boolean = true): Promise<TiChipFamily | null> {
+async function readChipInfo(
+  showBusy: boolean = true,
+): Promise<TiChipFamily | null> {
   let detectedFamily: TiChipFamily | null = null;
   detectedTiChipFamily = null;
   try {
@@ -1988,7 +2185,9 @@ async function readChipInfo(showBusy: boolean = true): Promise<TiChipFamily | nu
     const family = getSelectedFamily();
     if (family === "ti") {
       if (!ti_tools) throw new Error("TiTools not initialized");
-      const info = await ti_tools.readDeviceInfo(!isBootloaderOnlyMode() || tiDeviceInfo === null);
+      const info = await ti_tools.readDeviceInfo(
+        !isBootloaderOnlyMode() || tiDeviceInfo === null,
+      );
       tiDeviceInfo = info;
       console.log("Device info:", info);
       if (info) {
@@ -2011,7 +2210,8 @@ async function readChipInfo(showBusy: boolean = true): Promise<TiChipFamily | nu
       await changeBaud(115200);
       const info = await sl_tools.getChipInfo();
       if (chipModelEl) chipModelEl.value = info.chipName;
-      if (bootloaderVersionEl) bootloaderVersionEl.value = info.bootloaderVersion || "";
+      if (bootloaderVersionEl)
+        bootloaderVersionEl.value = info.bootloaderVersion || "";
       refreshNetworkFirmwareList(info.chipName).catch((e) =>
         log("Network FW list fetch failed: " + (e?.message || String(e))),
       );
@@ -2039,15 +2239,20 @@ async function readChipInfo(showBusy: boolean = true): Promise<TiChipFamily | nu
             ieeeMacEl.value = boardInfo.serialNumber;
           }
 
-          if (bootloaderVersionEl && boardInfo.swMajor !== undefined && boardInfo.swMinor !== undefined) {
+          if (
+            bootloaderVersionEl &&
+            boardInfo.swMajor !== undefined &&
+            boardInfo.swMinor !== undefined
+          ) {
             bootloaderVersionEl.value = `${boardInfo.swMajor}.${boardInfo.swMinor}`;
           }
 
           log(`Arduino board connected: ${boardInfo.chipName}`);
 
           // Refresh network firmware list
-          await refreshNetworkFirmwareList(chipModelEl?.value || "").catch((e) =>
-            log("Network FW list fetch failed: " + (e?.message || String(e))),
+          await refreshNetworkFirmwareList(chipModelEl?.value || "").catch(
+            (e) =>
+              log("Network FW list fetch failed: " + (e?.message || String(e))),
           );
         } else {
           log("Warning: Could not read board information");
@@ -2086,7 +2291,10 @@ async function readChipInfo(showBusy: boolean = true): Promise<TiChipFamily | nu
             if (bootloaderVersionEl) {
               bootloaderVersionEl.value = `PGM: ${pgmInfo.chipName} (ID 0x${pgmInfo.chipId
                 .toString(16)
-                .padStart(4, "0")}) v${pgmInfo.version[0]}.${pgmInfo.version[1]}`;
+                .padStart(
+                  4,
+                  "0",
+                )}) v${pgmInfo.version[0]}.${pgmInfo.version[1]}`;
             }
           }
           const boardInfo = await telinkPgmTools.getChipInfo();
@@ -2114,7 +2322,9 @@ async function readChipInfo(showBusy: boolean = true): Promise<TiChipFamily | nu
   return detectedFamily;
 }
 
-async function pingWithBaudRetries(baudCandidates: number[] = [115200, 460800, 230400]): Promise<boolean> {
+async function pingWithBaudRetries(
+  baudCandidates: number[] = [115200, 460800, 230400],
+): Promise<boolean> {
   // Try a normal ping first
   const findBaud = !!findBaudToggle?.checked;
   if (!ti_tools) return false;
@@ -2123,7 +2333,9 @@ async function pingWithBaudRetries(baudCandidates: number[] = [115200, 460800, 2
     const ok0 = await ti_tools.pingApp();
     if (
       (findBaud && activeConnection === "serial") ||
-      (findBaud && activeConnection === "tcp" && (baudUrlInput?.value ?? "").trim() !== "")
+      (findBaud &&
+        activeConnection === "tcp" &&
+        (baudUrlInput?.value ?? "").trim() !== "")
     ) {
       //log(baudUrlInput?.value || "NULL");
       // If findBaud is enabled, we need to check for baud rate changes
@@ -2314,7 +2526,9 @@ async function runConnectSequence(): Promise<void> {
       if (implyGateToggle) implyGateToggle.checked = combo.implyGate;
 
       if (i > 0) {
-        log(`Retrying with invertLevel=${combo.invert}, implyGate=${combo.implyGate}`);
+        log(
+          `Retrying with invertLevel=${combo.invert}, implyGate=${combo.implyGate}`,
+        );
       }
 
       try {
@@ -2324,13 +2538,37 @@ async function runConnectSequence(): Promise<void> {
         // If we get here without error, success!
         chipReadSuccess = true;
         if (i > 0) {
-          log(`Successfully read chip model with invertLevel=${combo.invert}, implyGate=${combo.implyGate}`);
+          log(
+            `Successfully read chip model with invertLevel=${combo.invert}, implyGate=${combo.implyGate}`,
+          );
           saveCtrlSettings(); // Save working settings
         }
         break;
       } catch (e: any) {
-        log(`BSL/chip read error (attempt ${i + 1}/${combinations.length}): ${e?.message || String(e)}`);
+        log(
+          `BSL/chip read error (attempt ${i + 1}/${combinations.length}): ${e?.message || String(e)}`,
+        );
         // Continue to next combination
+      }
+    }
+
+    if (
+      !chipReadSuccess &&
+      family === "sl" &&
+      !bootloaderOnly &&
+      activeConnection === "serial" &&
+      sl_tools
+    ) {
+      // Pin sequences did not reach the bootloader: RTS may be flow-control CTS and the board may need the EZSP command
+      try {
+        log("Trying EZSP launchStandaloneBootloader with RTS held asserted");
+        await sl_tools.launchBootloaderViaEzsp();
+        await readChipInfo(false);
+        chipReadSuccess = true;
+      } catch (e: any) {
+        log(`EZSP bootloader entry failed: ${e?.message || String(e)}`);
+        setRtsHold(false);
+        await releaseLines().catch(() => {});
       }
     }
 
@@ -2338,11 +2576,15 @@ async function runConnectSequence(): Promise<void> {
       // Restore original settings if all attempts failed
       if (invertLevel) invertLevel.checked = originalInvertLevel;
       if (implyGateToggle) implyGateToggle.checked = originalImplyGate;
-      log("Failed to read chip model after all attempts. Check connection and settings.");
+      log(
+        "Failed to read chip model after all attempts. Check connection and settings.",
+      );
     }
 
     if (family === "ti" && !bootloaderOnly) {
-      await performReset().catch((e: any) => log("Reset failed: " + (e?.message || String(e))));
+      await performReset().catch((e: any) =>
+        log("Reset failed: " + (e?.message || String(e))),
+      );
       await sleep(1000);
       try {
         const ok = await pingWithBaudRetries();
@@ -2383,13 +2625,19 @@ async function runConnectSequence(): Promise<void> {
         log("FW version check skipped");
       }
     } else if (family === "ti" && bootloaderOnly && chipReadSuccess) {
-      log("ROM BSL connection ready; application-mode reset, ping, and firmware-version probing were skipped");
+      log(
+        "ROM BSL connection ready; application-mode reset, ping, and firmware-version probing were skipped",
+      );
     } else if (family === "sl") {
       try {
         if (!sl_tools) throw "SilabsTools not initialized";
         const result = await sl_tools.probe(
           "auto",
-          findBaudToggle?.checked ? "auto" : bitrateInput ? Number(bitrateInput.value) || 115200 : 115200,
+          findBaudToggle?.checked
+            ? "auto"
+            : bitrateInput
+              ? Number(bitrateInput.value) || 115200
+              : 115200,
           true,
           implyGateToggle?.checked ?? true,
         );
@@ -2424,7 +2672,9 @@ async function flash(detectedTiFamily?: TiChipFamily | null) {
 
     if (flashWarning) {
       setTimeout(() => flashWarning?.classList.add("d-none"), 500);
-      performReset().catch((e) => log("Reset failed: " + (e?.message || String(e))));
+      performReset().catch((e) =>
+        log("Reset failed: " + (e?.message || String(e))),
+      );
     }
     return;
   }
@@ -2433,11 +2683,17 @@ async function flash(detectedTiFamily?: TiChipFamily | null) {
   const chipFamily = detectedTiFamily ?? detectedTiChipFamily;
   const isM33 = chipFamily === "cc26xx-m33";
   if (family === "ti") {
-    if (!chipFamily) throw new Error("Reconnect and detect the TI device before flashing");
+    if (!chipFamily)
+      throw new Error("Reconnect and detect the TI device before flashing");
     if (isM33 && !m33Segments) {
-      throw new Error("CC13x4/CC26x4 needs an Intel HEX image that contains the CCFG sector (0x50000000)");
+      throw new Error(
+        "CC13x4/CC26x4 needs an Intel HEX image that contains the CCFG sector (0x50000000)",
+      );
     }
-    if (!isM33 && m33Segments) throw new Error("The loaded HEX is for CC13x4/CC26x4, not for the detected chip");
+    if (!isM33 && m33Segments)
+      throw new Error(
+        "The loaded HEX is for CC13x4/CC26x4, not for the detected chip",
+      );
   }
 
   if (family === "ti" && !isBootloaderOnlyMode()) {
@@ -2510,7 +2766,9 @@ async function flash(detectedTiFamily?: TiChipFamily | null) {
 
   if (isM33) {
     if (!m33Segments || tiDeviceInfo?.family !== "cc26xx-m33") {
-      throw new Error("Reconnect and detect the CC13x4/CC26x4 device before flashing");
+      throw new Error(
+        "Reconnect and detect the CC13x4/CC26x4 device before flashing",
+      );
     }
     fwProgressReset("Validating M33 image...");
     try {
@@ -2522,12 +2780,17 @@ async function flash(detectedTiFamily?: TiChipFamily | null) {
         log,
         progress: fwProgress,
       });
-      log("TI M33 operation completed with main-flash and CCFG CRC32 verification");
+      log(
+        "TI M33 operation completed with main-flash and CCFG CRC32 verification",
+      );
     } finally {
       if (!isBootloaderOnlyMode()) {
         const originalBaudRate = parseInt(bitrateInput.value, 10) || 115200;
         await changeBaud(originalBaudRate).catch((error: unknown) =>
-          log("Failed to restore baud rate: " + (error instanceof Error ? error.message : String(error))),
+          log(
+            "Failed to restore baud rate: " +
+              (error instanceof Error ? error.message : String(error)),
+          ),
         );
       }
       setTimeout(() => flashWarning?.classList.add("d-none"), 500);
@@ -2536,17 +2799,25 @@ async function flash(detectedTiFamily?: TiChipFamily | null) {
   }
 
   const liveInfo = await ti_tools.readDeviceInfo(!isBootloaderOnlyMode());
-  if (liveInfo.family !== chipFamily) throw new Error("TI device family changed; flashing was refused");
+  if (liveInfo.family !== chipFamily)
+    throw new Error("TI device family changed; flashing was refused");
 
   // CCFG lives in the last main-bank sector on CC26x2, so bank erase would wipe the secondary IEEE
-  if (chipFamily === "cc26xx" && optErase.checked && optWrite.checked && liveInfo.flashSizeBytes) {
+  if (
+    chipFamily === "cc26xx" &&
+    optErase.checked &&
+    optWrite.checked &&
+    liveInfo.flashSizeBytes
+  ) {
     const ieeeOffset = liveInfo.flashSizeBytes - 88 + 0x20 - startAddr;
     if (
       ieeeOffset >= 0 &&
       ieeeOffset + 8 <= data.length &&
       data.subarray(ieeeOffset, ieeeOffset + 8).every((b) => b === 0xff)
     ) {
-      const stored = (await ti_tools.readSecondaryIeeeAddress("cc26xx")).reverse();
+      const stored = (
+        await ti_tools.readSecondaryIeeeAddress("cc26xx")
+      ).reverse();
       if (stored.some((b) => b !== 0xff)) {
         data = new Uint8Array(data);
         data.set(stored, ieeeOffset);
@@ -2572,7 +2843,10 @@ async function flash(detectedTiFamily?: TiChipFamily | null) {
         const from = startAddr & ~(pageSize - 1);
         const to = (startAddr + data.length + pageSize - 1) & ~(pageSize - 1);
         for (let a = from; a < to; a += pageSize) {
-          fwProgress(Math.min(100, Math.round(((a - from) / (to - from)) * 100)), `Erasing... ${toHex(a, 8)}`);
+          fwProgress(
+            Math.min(100, Math.round(((a - from) / (to - from)) * 100)),
+            `Erasing... ${toHex(a, 8)}`,
+          );
           try {
             await ti_tools.sectorErase(a);
           } catch {
@@ -2625,7 +2899,9 @@ async function flash(detectedTiFamily?: TiChipFamily | null) {
           : await ti_tools.crc32(startAddr, data.length);
       const crcLocal = computeCrc32(data);
       log(`CRC32(dev)=0x${crcDev.toString(16).toUpperCase().padStart(8, "0")}`);
-      log(`CRC32(loc)=0x${crcLocal.toString(16).toUpperCase().padStart(8, "0")}`);
+      log(
+        `CRC32(loc)=0x${crcLocal.toString(16).toUpperCase().padStart(8, "0")}`,
+      );
       ok = crcDev === crcLocal;
     } catch (e: any) {
       log(`Verify error: ${e?.message || String(e)}`);
@@ -2661,7 +2937,9 @@ async function nvramEraseAll(): Promise<void> {
   // nvProgressReset("Erasing...");
   await sleep(500);
   if (getSelectedFamily() === "sl") {
-    throw new Error("NVM3 erase is not available; use a compatible recovery GBL image");
+    throw new Error(
+      "NVM3 erase is not available; use a compatible recovery GBL image",
+    );
   }
   if (!ti_tools) throw new Error("TiTools not initialized");
   await ti_tools.nvramEraseAll(nvProgress);
@@ -2690,11 +2968,14 @@ async function ieeeReadSecondary(): Promise<string> {
     if (!ti_tools) throw new Error("TiTools not initialized");
     await enterBsl();
     await readChipInfo();
-    if (!detectedTiChipFamily) throw new Error("Chip family not detected. Connect to device first.");
-    if (tiDeviceInfo?.family === "cc26xx-m33") return getM33SecondaryIeeeAddress(tiDeviceInfo as M33DeviceInfo);
+    if (!detectedTiChipFamily)
+      throw new Error("Chip family not detected. Connect to device first.");
+    if (tiDeviceInfo?.family === "cc26xx-m33")
+      return getM33SecondaryIeeeAddress(tiDeviceInfo as M33DeviceInfo);
 
     // Read the secondary IEEE address from TI chip
-    const ieeeBytes = await ti_tools.readSecondaryIeeeAddress(detectedTiChipFamily);
+    const ieeeBytes =
+      await ti_tools.readSecondaryIeeeAddress(detectedTiChipFamily);
 
     // Format as colon-separated string
     const ieeeStr = Array.from(ieeeBytes)
@@ -2722,7 +3003,9 @@ async function ieeeReadSecondary(): Promise<string> {
 
     return ieeeStr;
   } else {
-    throw new Error("IEEE address read/write is only supported for TI and SiLabs chips");
+    throw new Error(
+      "IEEE address read/write is only supported for TI and SiLabs chips",
+    );
   }
 }
 
@@ -2734,11 +3017,22 @@ async function ieeeWriteSecondary(address: string): Promise<void> {
     await enterBsl();
     await readChipInfo();
     if (tiDeviceInfo?.family === "cc26xx-m33") {
-      tiDeviceInfo = await writeM33SecondaryIeeeAddress(ti_tools, address, tiDeviceInfo as M33DeviceInfo, log, false);
+      tiDeviceInfo = await writeM33SecondaryIeeeAddress(
+        ti_tools,
+        address,
+        tiDeviceInfo as M33DeviceInfo,
+        log,
+        false,
+      );
       return;
     }
-    if (detectedTiChipFamily !== "cc26xx" && detectedTiChipFamily !== "cc2538") {
-      throw new Error("A supported legacy TI chip must be detected before writing IEEE");
+    if (
+      detectedTiChipFamily !== "cc26xx" &&
+      detectedTiChipFamily !== "cc2538"
+    ) {
+      throw new Error(
+        "A supported legacy TI chip must be detected before writing IEEE",
+      );
     }
 
     // Write the secondary IEEE address to TI chip
@@ -2757,7 +3051,9 @@ async function ieeeWriteSecondary(address: string): Promise<void> {
     } else {
       addr = addr.replace(/^0x/i, "");
       if (addr.length !== 16) {
-        throw new Error("IEEE address hex string must be exactly 16 characters");
+        throw new Error(
+          "IEEE address hex string must be exactly 16 characters",
+        );
       }
       bytes = addr.match(/.{1,2}/g) || [];
     }
@@ -2782,9 +3078,14 @@ async function ieeeWriteSecondary(address: string): Promise<void> {
     const reversedBytes = new Uint8Array(parsed).reverse();
 
     // Write the secondary IEEE address to SiLabs chip
-    await sl_tools.writeSecondaryIeeeAddress(reversedBytes, forceWrite?.checked ?? false);
+    await sl_tools.writeSecondaryIeeeAddress(
+      reversedBytes,
+      forceWrite?.checked ?? false,
+    );
   } else {
-    throw new Error("IEEE address read/write is only supported for TI and SiLabs chips");
+    throw new Error(
+      "IEEE address read/write is only supported for TI and SiLabs chips",
+    );
   }
 }
 
@@ -2815,10 +3116,16 @@ export const setLines = async (rstLevel: boolean, bslLevel: boolean) => {
     const bslHasSet = /\{SET\}/.test(bslTpl);
     const rstHasSet = /\{SET\}/.test(rstTpl);
 
-    const bridgeSelected = /\{BRIDGE\}/.test(bslTpl) && /\{BRIDGE\}/.test(rstTpl);
+    const bridgeSelected =
+      /\{BRIDGE\}/.test(bslTpl) && /\{BRIDGE\}/.test(rstTpl);
     // log(`CTRL(tcp): setting RTS=${rst ? "1" : "0"} BSL=${bsl ? "1" : "0"} `);
     //check if templates has same beginning before "&" - make one request if so
-    if (bridgeSelected && bslHasSet && rstHasSet && bslTpl.split("&")[0] === rstTpl.split("&")[0]) {
+    if (
+      bridgeSelected &&
+      bslHasSet &&
+      rstHasSet &&
+      bslTpl.split("&")[0] === rstTpl.split("&")[0]
+    ) {
       const combinedTpl = bslTpl.split("&")[0];
       const finalTplNoHttp = combinedTpl.replace(/^http:\/\//, "");
 
@@ -2868,14 +3175,20 @@ async function tryHighBaud(): Promise<void> {
   }
 }
 
-export async function changeBaud(local: number, remote: number = local): Promise<void> {
+export async function changeBaud(
+  local: number,
+  remote: number = local,
+): Promise<void> {
   try {
     if (activeConnection === "serial") {
       if (!serial) throw new Error("No serial connection");
       await serial.reopenWithBaudrate(local);
       log(`Serial: switched baud to ${local}`);
       if (portInfoEl) portInfoEl.value = `serial @ ${local}bps`;
-    } else if (activeConnection === "tcp" && baudUrlInput?.value?.trim() !== "") {
+    } else if (
+      activeConnection === "tcp" &&
+      baudUrlInput?.value?.trim() !== ""
+    ) {
       await changeBaudOverTcp(remote);
       log(`TCP: switched baud to ${remote}`);
     }
@@ -2894,10 +3207,12 @@ async function changeBaudOverTcp(baud: number): Promise<void> {
   // log(`CTRL(tcp): changing baud -> ${baud} using template ${tpl}`);
   // send control URL (may be opaque/no-cors)
   const baudMethod = (baudMethodSelect?.value as "GET" | "POST") || "GET";
-  await sendCtrlUrl(tpl, hasSet ? baud : undefined, baudMethod).catch((e: any) => {
-    log("Baud change failed: " + (e?.message || String(e)));
-    throw e;
-  });
+  await sendCtrlUrl(tpl, hasSet ? baud : undefined, baudMethod).catch(
+    (e: any) => {
+      log("Baud change failed: " + (e?.message || String(e)));
+      throw e;
+    },
+  );
   await sleep(1000);
 
   // Reconnect the TCP client to the same device host:port
@@ -2922,7 +3237,10 @@ async function changeBaudOverTcp(baud: number): Promise<void> {
 }
 
 // Map selected template from select to the corresponding input URL template
-function applySelectToInput(sel: HTMLSelectElement | null, input: HTMLInputElement | null) {
+function applySelectToInput(
+  sel: HTMLSelectElement | null,
+  input: HTMLInputElement | null,
+) {
   if (!sel || !input) return;
   const v = (sel.value || "").trim();
   if (!v) {
@@ -2993,7 +3311,9 @@ async function refreshMdnsList() {
     mdnsSelect.innerHTML = "";
     const def = document.createElement("option");
     def.value = "";
-    def.textContent = devices.length ? "— Discovered devices —" : "— No devices found —";
+    def.textContent = devices.length
+      ? "— Discovered devices —"
+      : "— No devices found —";
     mdnsSelect.appendChild(def);
     for (const d of devices) {
       const o = document.createElement("option");
@@ -3006,14 +3326,18 @@ async function refreshMdnsList() {
       if (txt.radio_type) extras.push(`radio=${String(txt.radio_type)}`);
       const suffix = extras.length ? ` — ${extras.join(", ")}` : "";
       const main = `${d.host}:${d.port}`;
-      o.textContent = d.name ? `${d.name} (${main})${suffix}` : `${main}${suffix}`;
+      o.textContent = d.name
+        ? `${d.name} (${main})${suffix}`
+        : `${main}${suffix}`;
       o.setAttribute("data-host", d.host);
       o.setAttribute("data-port", String(d.port));
       if (d.type) o.setAttribute("data-type", d.type);
       if (d.protocol) o.setAttribute("data-protocol", d.protocol);
       if (txt.board) o.setAttribute("data-board", String(txt.board));
-      if (txt.serial_number) o.setAttribute("data-serial-number", String(txt.serial_number));
-      if (txt.radio_type) o.setAttribute("data-radio-type", String(txt.radio_type));
+      if (txt.serial_number)
+        o.setAttribute("data-serial-number", String(txt.serial_number));
+      if (txt.radio_type)
+        o.setAttribute("data-radio-type", String(txt.radio_type));
       if (d.fqdn) o.title = d.fqdn;
       mdnsSelect.appendChild(o);
     }
@@ -3070,7 +3394,12 @@ async function refreshControlLists() {
         for (const k of Object.keys(j.gpio)) {
           const v = j.gpio[k];
           if (v && typeof v === "object") gpioItems.push(v as any);
-          else gpioItems.push({ path: String(k), label: String(k), value: String(v) });
+          else
+            gpioItems.push({
+              path: String(k),
+              label: String(k),
+              value: String(v),
+            });
         }
       }
     }
@@ -3206,7 +3535,10 @@ const controlTemplates = [
   },
 ];
 
-function addControlTemplateOptgroups(target: HTMLSelectElement, def: string | null) {
+function addControlTemplateOptgroups(
+  target: HTMLSelectElement,
+  def: string | null,
+) {
   controlTemplates.forEach((template) => {
     const optgroup = document.createElement("optgroup");
     optgroup.label = template.label;
@@ -3256,7 +3588,9 @@ function createMultiFileRow() {
     const allRows = document.querySelectorAll(".multi-file-row");
     let hasAnyFile = false;
     for (const r of Array.from(allRows)) {
-      const fileInput = r.querySelector(".multi-file-input") as HTMLInputElement;
+      const fileInput = r.querySelector(
+        ".multi-file-input",
+      ) as HTMLInputElement;
       if (fileInput?.files?.[0]) {
         hasAnyFile = true;
         break;
@@ -3330,8 +3664,12 @@ async function flashEsp() {
     const rows = document.querySelectorAll(".multi-file-row");
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
-      const addrInput = row.querySelector(".multi-addr-input") as HTMLInputElement;
-      const fileInput = row.querySelector(".multi-file-input") as HTMLInputElement;
+      const addrInput = row.querySelector(
+        ".multi-addr-input",
+      ) as HTMLInputElement;
+      const fileInput = row.querySelector(
+        ".multi-file-input",
+      ) as HTMLInputElement;
 
       const file = fileInput.files?.[0];
       if (!file) continue; // Skip empty rows
@@ -3361,7 +3699,10 @@ async function flashEsp() {
     compress: true,
     reportProgress: (fileIndex: number, written: number, total: number) => {
       const pct = Math.round((written / total) * 100);
-      fwProgress(pct, `File ${fileIndex + 1}/${fileArray.length}: ${written}/${total}`);
+      fwProgress(
+        pct,
+        `File ${fileIndex + 1}/${fileArray.length}: ${written}/${total}`,
+      );
     },
   } as any;
 
