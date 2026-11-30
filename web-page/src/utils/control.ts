@@ -37,7 +37,9 @@ export const CONTROL_PRESETS: Array<{
   },
   {
     name: "Local USB via Bridge",
-    test: (m) => (m.type || "").toLowerCase() === "local" && (m.protocol || "").toLowerCase() === "usb",
+    test: (m) =>
+      (m.type || "").toLowerCase() === "local" &&
+      (m.protocol || "").toLowerCase() === "usb",
     config: {
       pinMode: false,
       bslValue: "sp:dtr",
@@ -47,7 +49,9 @@ export const CONTROL_PRESETS: Array<{
   },
   {
     name: "Local Serial via Bridge",
-    test: (m) => (m.type || "").toLowerCase() === "local" && (m.protocol || "").toLowerCase() === "serial",
+    test: (m) =>
+      (m.type || "").toLowerCase() === "local" &&
+      (m.protocol || "").toLowerCase() === "serial",
     config: {
       pinMode: false,
       baudValue: "bridge",
@@ -55,7 +59,10 @@ export const CONTROL_PRESETS: Array<{
   },
 ];
 
-export function deriveControlConfig(meta: { type?: string; protocol?: string }): ControlConfig {
+export function deriveControlConfig(meta: {
+  type?: string;
+  protocol?: string;
+}): ControlConfig {
   for (const p of CONTROL_PRESETS) {
     try {
       if (p.test(meta)) return p.config;
@@ -64,6 +71,18 @@ export function deriveControlConfig(meta: { type?: string; protocol?: string }):
     }
   }
   return {};
+}
+
+/**
+ * Some USB bridges (SLZB-07MG24, xyzroe/XZG-MT#116) use RTS as hardware-flow CTS: the chip only transmits while RTS
+ * is asserted. When set (after the normal path failed), reset/entry sequences end with RTS asserted instead of released.
+ */
+let rtsHold = false;
+export function setRtsHold(v: boolean) {
+  rtsHold = v;
+}
+export function isRtsHold() {
+  return rtsHold;
 }
 
 export async function enterBootloader(implyGate: boolean) {
@@ -140,6 +159,7 @@ export async function enterBootloader(implyGate: boolean) {
     await setLines(false, false);
     await sleep(300);
   }
+  if (rtsHold && canDriveRtsDirectly()) await holdRtsAsserted();
   await sleep(1000);
 }
 
@@ -171,6 +191,7 @@ export async function makeReset(implyGate: boolean) {
     await sleep(300);
   }
 
+  if (rtsHold && canDriveRtsDirectly()) await holdRtsAsserted();
   await sleep(1000);
 }
 

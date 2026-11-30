@@ -2,11 +2,25 @@ import { Link } from "../types/index";
 import { sleep } from "../utils/index";
 import { padToMultiple } from "../utils/crc";
 import { crc16 } from "../utils/crc";
-import { XmodemCRCPacket, XModemPacketType, XMODEM_BLOCK_SIZE } from "../utils/xmodem";
+import {
+  XmodemCRCPacket,
+  XModemPacketType,
+  XMODEM_BLOCK_SIZE,
+} from "../utils/xmodem";
 import { changeBaud } from "../flasher";
 import { SpinelClient } from "./spinel";
-import { makeReset, holdRtsAsserted, releaseLines, canDriveRtsDirectly } from "../utils/control";
-import { parseBootloaderBanner, resyncBootloaderMenu, SL_CHIP_UNKNOWN } from "./sl-bootloader";
+import {
+  makeReset,
+  holdRtsAsserted,
+  releaseLines,
+  canDriveRtsDirectly,
+  setRtsHold,
+} from "../utils/control";
+import {
+  parseBootloaderBanner,
+  resyncBootloaderMenu,
+  SL_CHIP_UNKNOWN,
+} from "./sl-bootloader";
 import { planEui64Repair } from "./sl-eui64";
 import { parseVersionInfoBuild } from "./sl-version-info";
 
@@ -16,7 +30,13 @@ export { SpinelClient } from "./spinel";
 export type EzspEvent =
   | { type: "energyScanResult"; channel: number; rssi: number }
   | { type: "scanComplete"; channel: number; status: number }
-  | { type: "packet"; channel: number; linkQuality: number; rssi: number; data: Uint8Array };
+  | {
+      type: "packet";
+      channel: number;
+      linkQuality: number;
+      rssi: number;
+      data: Uint8Array;
+    };
 
 export type Nvm3TokenInfo = {
   tokenIndex: number;
@@ -62,7 +82,12 @@ enum SecManKeyType {
 const SEC_MAN_FLAG_KEY_INDEX_IS_VALID = 0x01;
 const ZB_PSA_ALG = 0x05440100;
 
-type KeySlot = { keyType: SecManKeyType; offset: number; keyIndex?: number; flags?: number };
+type KeySlot = {
+  keyType: SecManKeyType;
+  offset: number;
+  keyIndex?: number;
+  flags?: number;
+};
 
 // Where each PSA-stored key lives inside its token struct (herdsman saveKeysToData/restoreKeysFromData)
 function keySlotsForToken(nvm3Key: number, index: number): KeySlot[] {
@@ -83,13 +108,28 @@ function keySlotsForToken(nvm3Key: number, index: number): KeySlot[] {
         },
       ];
     case NVM3KEY_STACK_GP_PROXY_TABLE:
-      return [{ keyType: SecManKeyType.GREEN_POWER_PROXY_TABLE_KEY, offset: 1 + 4 + 8 + 1 + 1, keyIndex: index }];
+      return [
+        {
+          keyType: SecManKeyType.GREEN_POWER_PROXY_TABLE_KEY,
+          offset: 1 + 4 + 8 + 1 + 1,
+          keyIndex: index,
+        },
+      ];
     case NVM3KEY_STACK_GP_SINK_TABLE:
-      return [{ keyType: SecManKeyType.GREEN_POWER_SINK_TABLE_KEY, offset: 1 + 2 + 8 + 1 + 1, keyIndex: index }];
+      return [
+        {
+          keyType: SecManKeyType.GREEN_POWER_SINK_TABLE_KEY,
+          offset: 1 + 2 + 8 + 1 + 1,
+          keyIndex: index,
+        },
+      ];
     case NVM3KEY_STACK_ZLL_SECURITY:
       return [
         { keyType: SecManKeyType.ZLL_ENCRYPTION_KEY, offset: 4 + 1 },
-        { keyType: SecManKeyType.ZLL_PRECONFIGURED_KEY, offset: 4 + 1 + KEY_SIZE },
+        {
+          keyType: SecManKeyType.ZLL_PRECONFIGURED_KEY,
+          offset: 4 + 1 + KEY_SIZE,
+        },
       ];
     default:
       return [];
@@ -97,11 +137,22 @@ function keySlotsForToken(nvm3Key: number, index: number): KeySlot[] {
 }
 
 function u32le(value: number): number[] {
-  return [value & 0xff, (value >>> 8) & 0xff, (value >>> 16) & 0xff, (value >>> 24) & 0xff];
+  return [
+    value & 0xff,
+    (value >>> 8) & 0xff,
+    (value >>> 16) & 0xff,
+    (value >>> 24) & 0xff,
+  ];
 }
 
 function readU32le(buf: Uint8Array, offset: number): number {
-  return (buf[offset] | (buf[offset + 1] << 8) | (buf[offset + 2] << 16) | (buf[offset + 3] << 24)) >>> 0;
+  return (
+    (buf[offset] |
+      (buf[offset + 1] << 8) |
+      (buf[offset + 2] << 16) |
+      (buf[offset + 3] << 24)) >>>
+    0
+  );
 }
 
 function toHexString(data: Uint8Array): string {
@@ -118,14 +169,19 @@ function formatEui64(wire: Uint8Array): string {
 export type Eui64CheckResult = "no-network" | "match" | "fixed" | "declined";
 
 // Validates the ember-zli token buffer layout and clips oversized binding tables like ember-zli does
-export function parseNvm3TokensHex(hex: string, log: (msg: string) => void = () => {}): Uint8Array {
+export function parseNvm3TokensHex(
+  hex: string,
+  log: (msg: string) => void = () => {},
+): Uint8Array {
   const clean = hex.trim();
-  if (!/^([0-9a-fA-F]{2})+$/.test(clean)) throw new Error("NVM3 tokens are not a valid hex string");
+  if (!/^([0-9a-fA-F]{2})+$/.test(clean))
+    throw new Error("NVM3 tokens are not a valid hex string");
   let buf = Uint8Array.from(clean.match(/../g)!.map((b) => parseInt(b, 16)));
   const count = buf[0];
   if (!count) throw new Error("NVM3 backup contains no tokens");
   let offset = 1;
-  let clip: { arraySizeOffset: number; start: number; end: number } | null = null;
+  let clip: { arraySizeOffset: number; start: number; end: number } | null =
+    null;
   for (let i = 0; i < count; i++) {
     if (offset + 6 > buf.length) throw new Error("Truncated NVM3 backup");
     const key = readU32le(buf, offset);
@@ -133,13 +189,20 @@ export function parseNvm3TokensHex(hex: string, log: (msg: string) => void = () 
     const arraySize = buf[offset + 5];
     offset += 6;
     if (key === NVM3KEY_STACK_BINDING_TABLE && arraySize > 32) {
-      clip = { arraySizeOffset: offset - 1, start: offset + 32 * size, end: offset + arraySize * size };
+      clip = {
+        arraySizeOffset: offset - 1,
+        start: offset + 32 * size,
+        end: offset + arraySize * size,
+      };
     }
     offset += size * arraySize;
   }
-  if (offset !== buf.length) throw new Error("NVM3 backup size does not match its token table");
+  if (offset !== buf.length)
+    throw new Error("NVM3 backup size does not match its token table");
   if (clip) {
-    log("Binding table is too large, which is known to corrupt NVM3, keeping only first 32 entries.");
+    log(
+      "Binding table is too large, which is known to corrupt NVM3, keeping only first 32 entries.",
+    );
     buf[clip.arraySizeOffset] = 32;
     const clipped = new Uint8Array(buf.length - (clip.end - clip.start));
     clipped.set(buf.subarray(0, clip.start));
@@ -174,7 +237,8 @@ export class SilabsTools {
   private xmodemTotalChunks: number = 0;
   private xmodemRetries: number = 0;
   private xmodemMaxRetries: number = 3;
-  private xmodemProgressCallback: ((current: number, total: number) => void) | null = null;
+  private xmodemProgressCallback:
+    ((current: number, total: number) => void) | null = null;
   private xmodemResolve: (() => void) | null = null;
   private xmodemReject: ((error: Error) => void) | null = null;
   private xmodemTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -185,17 +249,21 @@ export class SilabsTools {
     /(?:^|[\r\n])(?:Gecko|\w+\s*Serial)\s+Bootloader v([0-9.]+)[\r\n]+1\. upload (?:gbl|ebl)[\r\n]+2\. run[\r\n]+3\. (?:ebl|gbl) info[\r\n]+(?:\d+\. .*?[\r\n]+)*BL ?>/i;
 
   // Simple version-only regex (fallback if full menu doesn't match)
-  private versionOnlyRegex = /(?:Gecko|\w+\s*Serial)\s+Bootloader\s+v([0-9.]+)/i;
+  private versionOnlyRegex =
+    /(?:Gecko|\w+\s*Serial)\s+Bootloader\s+v([0-9.]+)/i;
 
   // eslint-disable-next-line no-control-regex
-  private uploadCompleteRegex = /\r\nSerial upload (complete|aborted)\r\n(.*?)\x00?/s;
+  private uploadCompleteRegex =
+    /\r\nSerial upload (complete|aborted)\r\n(.*?)\x00?/s;
   private promptRegex = /(?:^|[\r\n])BL ?> ?/i;
 
-  private readonly boundDataHandler = (data: Uint8Array) => this.dataReceived(data);
+  private readonly boundDataHandler = (data: Uint8Array) =>
+    this.dataReceived(data);
 
   private logger: (msg: string) => void = () => {};
   private progressCallback: (percent: number, msg: string) => void = () => {};
-  private setLinesHandler: (rstLevel: boolean, bslLevel: boolean) => void = () => {};
+  private setLinesHandler: (rstLevel: boolean, bslLevel: boolean) => void =
+    () => {};
 
   public setLogger(logger: (msg: string) => void) {
     this.logger = logger;
@@ -205,7 +273,9 @@ export class SilabsTools {
     this.progressCallback = cb;
   }
 
-  public setSetLinesHandler(handler: (rstLevel: boolean, bslLevel: boolean) => void) {
+  public setSetLinesHandler(
+    handler: (rstLevel: boolean, bslLevel: boolean) => void,
+  ) {
     this.setLinesHandler = handler;
   }
 
@@ -273,7 +343,9 @@ export class SilabsTools {
         const versionMatch = text.match(this.versionOnlyRegex);
         if (versionMatch) {
           this.version = versionMatch[1];
-          console.log(`Detected Gecko Bootloader v${this.version} (version-only)`);
+          console.log(
+            `Detected Gecko Bootloader v${this.version} (version-only)`,
+          );
 
           // Wait for prompt before marking as IN_MENU
           if (this.promptRegex.test(text)) {
@@ -282,7 +354,9 @@ export class SilabsTools {
             this.state = State.IN_MENU;
             continue;
           } else {
-            console.log(`Version found, waiting for prompt... (breaking to wait for more data)`);
+            console.log(
+              `Version found, waiting for prompt... (breaking to wait for more data)`,
+            );
             // Exit loop, wait for more data (prompt) to arrive
             break;
           }
@@ -293,7 +367,9 @@ export class SilabsTools {
       } else if (currentState === State.WAITING_XMODEM_READY) {
         // Wait for 'C' character indicating XMODEM-CRC mode (may appear repeatedly)
         // Check presence anywhere in buffer to be resilient to framing
-        const hasC = this.buffer.includes?.(0x43) || new TextDecoder().decode(this.buffer).includes("C");
+        const hasC =
+          this.buffer.includes?.(0x43) ||
+          new TextDecoder().decode(this.buffer).includes("C");
         if (!hasC) {
           break;
         }
@@ -356,7 +432,10 @@ export class SilabsTools {
    * Resets the chip at the bootloader baud rate and reports the Gecko Bootloader version if its menu
    * appears (i.e. there is no bootable application). Returns null when the application started.
    */
-  private async sniffBootloaderAfterReset(implyGate: boolean, windowMs = 1500): Promise<string | null> {
+  private async sniffBootloaderAfterReset(
+    implyGate: boolean,
+    windowMs = 1500,
+  ): Promise<string | null> {
     await changeBaud(115200);
     let text = "";
     const handler = (d: Uint8Array) => {
@@ -378,11 +457,15 @@ export class SilabsTools {
     }
   }
 
-  public async getBootloaderVersion(timeoutMs: number = 2000, forceQuery: boolean = false): Promise<string> {
+  public async getBootloaderVersion(
+    timeoutMs: number = 2000,
+    forceQuery: boolean = false,
+  ): Promise<string> {
     this.ensureListener();
 
     // Reset state BEFORE creating promise (synchronously) if needed
-    const needsQuery = forceQuery || !(this.state === State.IN_MENU && this.version);
+    const needsQuery =
+      forceQuery || !(this.state === State.IN_MENU && this.version);
 
     if (needsQuery) {
       this.state = State.WAITING_FOR_MENU;
@@ -423,7 +506,9 @@ export class SilabsTools {
    * Waits for the bootloader menu with retries (and an RTS-asserted retry on direct serial), see resyncBootloaderMenu.
    * Cheap when the menu is already up, so it is also used to skip a needless bootloader re-entry before flashing.
    */
-  public async resyncBootloader(opts: { attempts?: number; timeoutMs?: number } = {}): Promise<string> {
+  public async resyncBootloader(
+    opts: { attempts?: number; timeoutMs?: number } = {},
+  ): Promise<string> {
     return resyncBootloaderMenu(
       {
         query: (t) => this.getBootloaderVersion(t, true),
@@ -451,7 +536,10 @@ export class SilabsTools {
       const end = start + XMODEM_BLOCK_SIZE;
       const payload = this.xmodemFirmware!.slice(start, end);
 
-      const packet = new XmodemCRCPacket((this.xmodemChunkIndex + 1) & 0xff, payload);
+      const packet = new XmodemCRCPacket(
+        (this.xmodemChunkIndex + 1) & 0xff,
+        payload,
+      );
 
       this.write(packet.serialize());
     }
@@ -465,7 +553,11 @@ export class SilabsTools {
 
   private xmodemRetryChunk(): void {
     if (this.xmodemRetries >= this.xmodemMaxRetries) {
-      this.xmodemAbort(new Error(`XMODEM transfer failed after ${this.xmodemMaxRetries} retries`));
+      this.xmodemAbort(
+        new Error(
+          `XMODEM transfer failed after ${this.xmodemMaxRetries} retries`,
+        ),
+      );
       return;
     }
 
@@ -509,7 +601,10 @@ export class SilabsTools {
 
         // Progress callback: 100%
         if (this.xmodemProgressCallback && this.xmodemFirmware) {
-          this.xmodemProgressCallback(this.xmodemFirmware.length, this.xmodemFirmware.length);
+          this.xmodemProgressCallback(
+            this.xmodemFirmware.length,
+            this.xmodemFirmware.length,
+          );
         }
 
         // Resolve promise after upload status is received
@@ -558,7 +653,11 @@ export class SilabsTools {
           this.ezspClient = null;
 
           // Pad firmware to XMODEM block size
-          const paddedFirmware = padToMultiple(firmware, XMODEM_BLOCK_SIZE, 0xff);
+          const paddedFirmware = padToMultiple(
+            firmware,
+            XMODEM_BLOCK_SIZE,
+            0xff,
+          );
           // console.log(`Flashing ${paddedFirmware.length} bytes (original: ${firmware.length})`);
 
           // First, query bootloader info (force fresh query to reset state machine)
@@ -624,7 +723,8 @@ export class SilabsTools {
     }
 
     // Initialize EZSP and get version
-    const { version, mfgString, boardName } = await this.ezspClient.readVersion(implyGate);
+    const { version, mfgString, boardName } =
+      await this.ezspClient.readVersion(implyGate);
 
     // Log all information
     this.logger(`Application version: ${version}`);
@@ -671,7 +771,10 @@ export class SilabsTools {
    * Write the secondary IEEE address (EUI64) to SiLabs chip
    * @param ieeeAddress - 8-byte IEEE address as Uint8Array
    */
-  public async writeSecondaryIeeeAddress(ieeeAddress: Uint8Array, force: boolean): Promise<void> {
+  public async writeSecondaryIeeeAddress(
+    ieeeAddress: Uint8Array,
+    force: boolean,
+  ): Promise<void> {
     if (ieeeAddress.length !== 8) {
       throw new Error("IEEE address must be 8 bytes");
     }
@@ -694,25 +797,34 @@ export class SilabsTools {
     }
   }
 
-  public addEzspEventListener(listener: (event: EzspEvent) => void): () => void {
+  public addEzspEventListener(
+    listener: (event: EzspEvent) => void,
+  ): () => void {
     this.ensureListener();
     const client = this.getEzspClient();
     return client.addEventListener(listener);
   }
 
   // Port of zigbee-herdsman EmberTokensManager.saveTokens
-  public async backupNvm3(onProgress: (percent: number, message: string) => void = () => {}): Promise<Nvm3Backup> {
+  public async backupNvm3(
+    onProgress: (percent: number, message: string) => void = () => {},
+  ): Promise<Nvm3Backup> {
     this.ensureListener();
     const client = this.getEzspClient();
     const { version } = await client.initialize();
     const eui64 = await client.getEui64();
     const count = await client.getTokenCount();
-    if (count === 0) throw new Error("Saving tokens not supported by adapter (not NVM3-based)");
+    if (count === 0)
+      throw new Error(
+        "Saving tokens not supported by adapter (not NVM3-based)",
+      );
     if (count > 0xff) throw new Error(`Unsupported NVM3 token count: ${count}`);
     // EZSP < 0x12 returns a 1-byte count, so an error status is only detectable via getTokenInfo
     const firstInfo = await client.getTokenInfo(0);
     const psaKeyStorage = await client.usesPsaKeyStorage();
-    this.logger(`NVM3: saving ${count} tokens, ${psaKeyStorage ? "with" : "without"} secure key storage`);
+    this.logger(
+      `NVM3: saving ${count} tokens, ${psaKeyStorage ? "with" : "without"} secure key storage`,
+    );
 
     const chunks: number[] = [count];
     for (let i = 0; i < count; i++) {
@@ -725,13 +837,21 @@ export class SilabsTools {
             `NVM3 token 0x${info.key.toString(16)}[${arrayIndex}]: got ${data.length} bytes, expected ${info.size}`,
           );
         }
-        if (psaKeyStorage) await client.exportKeysIntoTokenData(data, info.key, arrayIndex);
-        if (info.key === NVM3KEY_STACK_RESTORED_EUI64 && data.length === 8 && data.every((b) => b === 0xff)) {
+        if (psaKeyStorage)
+          await client.exportKeysIntoTokenData(data, info.key, arrayIndex);
+        if (
+          info.key === NVM3KEY_STACK_RESTORED_EUI64 &&
+          data.length === 8 &&
+          data.every((b) => b === 0xff)
+        ) {
           data.set(eui64);
         }
         chunks.push(...data);
       }
-      onProgress(Math.round(((i + 1) / count) * 100), `Backed up token ${i + 1}/${count}`);
+      onProgress(
+        Math.round(((i + 1) / count) * 100),
+        `Backed up token ${i + 1}/${count}`,
+      );
     }
 
     return {
@@ -764,7 +884,9 @@ export class SilabsTools {
     await client.initialize();
     const psaKeyStorage = await client.usesPsaKeyStorage();
     const inTokenCount = buf[0];
-    this.logger(`NVM3: restoring ${inTokenCount} tokens, ${psaKeyStorage ? "with" : "without"} secure key storage`);
+    this.logger(
+      `NVM3: restoring ${inTokenCount} tokens, ${psaKeyStorage ? "with" : "without"} secure key storage`,
+    );
 
     let offset = 1;
     for (let i = 0; i < inTokenCount; i++) {
@@ -776,11 +898,15 @@ export class SilabsTools {
       for (let arrayIndex = 0; arrayIndex < arraySize; arrayIndex++) {
         const data = buf.slice(offset, offset + size);
         // herdsman passes the live token key (by index) to the key import, and the saved key to setTokenData
-        if (psaKeyStorage) await client.importKeysFromTokenData(data, info.key, arrayIndex);
+        if (psaKeyStorage)
+          await client.importKeysFromTokenData(data, info.key, arrayIndex);
         await client.setTokenData(key, arrayIndex, data);
         offset += size;
       }
-      onProgress(Math.round(((i + 1) / inTokenCount) * 100), `Restored token ${i + 1}/${inTokenCount}`);
+      onProgress(
+        Math.round(((i + 1) / inTokenCount) * 100),
+        `Restored token ${i + 1}/${inTokenCount}`,
+      );
     }
   }
 
@@ -791,12 +917,20 @@ export class SilabsTools {
     onResult: (channel: number, rssi: number) => void = () => {},
   ): Promise<void> {
     this.ensureListener();
-    await this.getEzspClient().startEnergyScan(duration, channelMask, onProgress, onResult);
+    await this.getEzspClient().startEnergyScan(
+      duration,
+      channelMask,
+      onProgress,
+      onResult,
+    );
   }
 
   // Port of ember-zli stack > repairs > "Check for EUI64 mismatch": the Trust Center token must carry the node EUI64
   public async checkEui64Mismatch(
-    confirmFix: (nodeEui64: string, trustCenterEui64: string) => boolean | Promise<boolean>,
+    confirmFix: (
+      nodeEui64: string,
+      trustCenterEui64: string,
+    ) => boolean | Promise<boolean>,
   ): Promise<Eui64CheckResult> {
     this.ensureListener();
     const client = this.getEzspClient();
@@ -807,11 +941,16 @@ export class SilabsTools {
       this.logger("No network present.");
       return "no-network";
     }
-    if (initStatus !== 0) throw new Error(`Failed network init request with status=0x${initStatus.toString(16)}`);
+    if (initStatus !== 0)
+      throw new Error(
+        `Failed network init request with status=0x${initStatus.toString(16)}`,
+      );
 
     const trustCenterAddress = await client.getTrustCenterAddress();
     const nodeEui64 = await client.getEui64();
-    this.logger(`Node EUI64 ${formatEui64(nodeEui64)} / Trust Center EUI64 ${formatEui64(trustCenterAddress)}.`);
+    this.logger(
+      `Node EUI64 ${formatEui64(nodeEui64)} / Trust Center EUI64 ${formatEui64(trustCenterAddress)}.`,
+    );
 
     const tokenData = await client.getTokenData(NVM3KEY_STACK_TRUST_CENTER, 0);
     const plan = planEui64Repair(nodeEui64, trustCenterAddress, tokenData);
@@ -820,7 +959,12 @@ export class SilabsTools {
       return "match";
     }
 
-    if (!(await confirmFix(formatEui64(nodeEui64), formatEui64(trustCenterAddress)))) {
+    if (
+      !(await confirmFix(
+        formatEui64(nodeEui64),
+        formatEui64(trustCenterAddress),
+      ))
+    ) {
       this.logger("EUI64 mismatch found, fix declined.");
       return "declined";
     }
@@ -844,19 +988,44 @@ export class SilabsTools {
     }
   }
 
+  /**
+   * Enters the Gecko Bootloader from a running EZSP application with the EZSP launchStandaloneBootloader command.
+   * For boards where the DTR/RTS pin sequence does not reach the bootloader. Keeps RTS asserted (flow-control CTS).
+   */
+  public async launchBootloaderViaEzsp(): Promise<void> {
+    this.ensureListener();
+    this.ezspClient?.dispose();
+    this.ezspClient = new EzspAshClient(this.link, this.logger);
+    setRtsHold(true);
+    await holdRtsAsserted();
+    await sleep(300);
+    try {
+      await this.ezspClient.launchStandaloneBootloader();
+    } finally {
+      this.ezspClient?.dispose();
+      this.ezspClient = null;
+    }
+    await sleep(1500); // bootloader boot
+  }
+
   public dispose(): void {
     this.ezspClient?.dispose();
     this.spinelClient?.dispose();
   }
 
   private getEzspClient(): EzspAshClient {
-    if (!this.ezspClient) this.ezspClient = new EzspAshClient(this.link, this.logger);
+    if (!this.ezspClient)
+      this.ezspClient = new EzspAshClient(this.link, this.logger);
     return this.ezspClient;
   }
 
-  public async getSpinelVersion(doReset: boolean = false, implyGate: boolean = false): Promise<string> {
+  public async getSpinelVersion(
+    doReset: boolean = false,
+    implyGate: boolean = false,
+  ): Promise<string> {
     this.spinelClient = new SpinelClient(this.link);
-    const spinelHandler = (data: Uint8Array) => this.spinelClient?.handleData(data);
+    const spinelHandler = (data: Uint8Array) =>
+      this.spinelClient?.handleData(data);
     this.link.offData?.(this.boundDataHandler);
     this.link.onData(spinelHandler);
 
@@ -882,7 +1051,10 @@ export class SilabsTools {
     }
   }
 
-  public async getCpcVersion(doReset: boolean = false, implyGate: boolean = false): Promise<string> {
+  public async getCpcVersion(
+    doReset: boolean = false,
+    implyGate: boolean = false,
+  ): Promise<string> {
     const cpcClient = new CpcSpinelClient(this.link);
     const cpcHandler = (data: Uint8Array) => {
       cpcClient.handleData(data);
@@ -927,7 +1099,10 @@ export class SilabsTools {
    * Router firmware uses a text CLI interface with "version" command
    * Response format: "stack ver. [X.X.X]"
    */
-  public async getRouterVersion(doReset: boolean = false, implyGate: boolean = false): Promise<string> {
+  public async getRouterVersion(
+    doReset: boolean = false,
+    implyGate: boolean = false,
+  ): Promise<string> {
     const routerClient = new RouterClient(this.link);
     const routerHandler = (data: Uint8Array) => {
       routerClient.handleData(data);
@@ -1027,7 +1202,9 @@ export class SilabsTools {
 
     // Define probe order based on firmware type
     const probeOrder: Array<"ezsp" | "cpc" | "spinel" | "router"> =
-      firmwareType === "auto" ? ["ezsp", "cpc", "spinel", "router"] : [firmwareType];
+      firmwareType === "auto"
+        ? ["ezsp", "cpc", "spinel", "router"]
+        : [firmwareType];
 
     const errors: string[] = [];
 
@@ -1037,7 +1214,9 @@ export class SilabsTools {
     if (doReset) {
       const blVersion = await this.sniffBootloaderAfterReset(implyGate);
       if (blVersion) {
-        this.logger(`Gecko Bootloader v${blVersion} is running and no application firmware started after reset`);
+        this.logger(
+          `Gecko Bootloader v${blVersion} is running and no application firmware started after reset`,
+        );
         return {
           firmwareType: "bootloader",
           version: `No firmware (bootloader v${blVersion})`,
@@ -1048,59 +1227,87 @@ export class SilabsTools {
       }
     }
 
-    for (const br of tryBaudrates) {
-      this.logger(`Probing at ${br} baud...`);
+    // Pass 2 (direct serial only): bridges that use RTS as flow-control CTS stay silent while RTS is released.
+    for (const rtsPass of [false, true]) {
+      if (rtsPass) {
+        if (!canDriveRtsDirectly() || !doReset) break;
+        this.logger(
+          "No firmware answered, retrying all probes with RTS held asserted (flow-control CTS)",
+        );
+        setRtsHold(true);
+      }
+      for (const br of tryBaudrates) {
+        this.logger(`Probing at ${br} baud...`);
 
-      // Change baudrate if link supports it
-      await changeBaud(br);
-      // if ((this.link as any).setBaudrate) {
-      //   try {
-      //     await (this.link as any).setBaudrate(br);
-      //     await sleep(100);
-      //   } catch (e: any) {
-      //     this.logger(`Failed to set baudrate ${br}: ${e?.message || String(e)}`);
-      //     continue;
-      //   }
-      // }
+        // Change baudrate if link supports it
+        await changeBaud(br);
+        // if ((this.link as any).setBaudrate) {
+        //   try {
+        //     await (this.link as any).setBaudrate(br);
+        //     await sleep(100);
+        //   } catch (e: any) {
+        //     this.logger(`Failed to set baudrate ${br}: ${e?.message || String(e)}`);
+        //     continue;
+        //   }
+        // }
 
-      for (const fwType of probeOrder) {
-        try {
-          let version: string;
+        for (const fwType of probeOrder) {
+          try {
+            let version: string;
 
-          switch (fwType) {
-            case "ezsp":
-              this.logger(`Trying EZSP (NCP)...`);
-              let result = await this.getApplicationVersion(doReset, implyGate);
-              return {
-                firmwareType: "ezsp",
-                version: result.version + " (ZB Coordinator)",
-                baudrate: br,
-                deviceModel: result.deviceModel,
-              };
+            switch (fwType) {
+              case "ezsp":
+                this.logger(`Trying EZSP (NCP)...`);
+                let result = await this.getApplicationVersion(
+                  doReset,
+                  implyGate,
+                );
+                return {
+                  firmwareType: "ezsp",
+                  version: result.version + " (ZB Coordinator)",
+                  baudrate: br,
+                  deviceModel: result.deviceModel,
+                };
 
-            case "cpc":
-              this.logger(`Trying CPC (MultiPAN RCP)...`);
-              version = await this.getCpcVersion(doReset, implyGate);
-              return { firmwareType: "cpc", version: version + " (MultiPAN)", baudrate: br };
+              case "cpc":
+                this.logger(`Trying CPC (MultiPAN RCP)...`);
+                version = await this.getCpcVersion(doReset, implyGate);
+                return {
+                  firmwareType: "cpc",
+                  version: version + " (MultiPAN)",
+                  baudrate: br,
+                };
 
-            case "spinel":
-              this.logger(`Trying Spinel (OT-RCP)...`);
-              version = await this.getSpinelVersion(doReset, implyGate);
-              return { firmwareType: "spinel", version: version + " (OpenThread)", baudrate: br };
+              case "spinel":
+                this.logger(`Trying Spinel (OT-RCP)...`);
+                version = await this.getSpinelVersion(doReset, implyGate);
+                return {
+                  firmwareType: "spinel",
+                  version: version + " (OpenThread)",
+                  baudrate: br,
+                };
 
-            case "router":
-              this.logger(`Trying Router CLI...`);
-              version = await this.getRouterVersion(doReset, implyGate);
-              return { firmwareType: "router", version: version + " (ZB Router)", baudrate: br };
+              case "router":
+                this.logger(`Trying Router CLI...`);
+                version = await this.getRouterVersion(doReset, implyGate);
+                return {
+                  firmwareType: "router",
+                  version: version + " (ZB Router)",
+                  baudrate: br,
+                };
+            }
+          } catch (e: any) {
+            const errMsg = `${fwType}@${br}: ${e?.message || String(e)}`;
+            errors.push(errMsg);
+            this.logger(`${fwType} probe failed: ${e?.message || String(e)}`);
           }
-        } catch (e: any) {
-          const errMsg = `${fwType}@${br}: ${e?.message || String(e)}`;
-          errors.push(errMsg);
-          this.logger(`${fwType} probe failed: ${e?.message || String(e)}`);
         }
       }
     }
-
+    if (canDriveRtsDirectly()) {
+      setRtsHold(false);
+      await releaseLines().catch(() => {});
+    }
     throw new Error(`Failed to detect firmware.`);
   }
 
@@ -1234,7 +1441,13 @@ const PSEUDO_RANDOM_SEQUENCE = (() => {
 })();
 
 type AshFrame =
-  | { kind: "data"; frmNum: number; reTx: boolean; ackNum: number; payload: Uint8Array }
+  | {
+      kind: "data";
+      frmNum: number;
+      reTx: boolean;
+      ackNum: number;
+      payload: Uint8Array;
+    }
   | { kind: "ack"; ackNum: number }
   | { kind: "nak"; ackNum: number }
   | { kind: "rstack"; resetCode: number }
@@ -1306,7 +1519,13 @@ class EzspAshClient {
     const rstControl = 0xc0;
     const rstBody = new Uint8Array([rstControl]);
     const crc = crc16(rstBody, 0xffff);
-    const rstFrame = new Uint8Array([ASH_FLAG, rstControl, crc & 0xff, (crc >> 8) & 0xff, ASH_FLAG]);
+    const rstFrame = new Uint8Array([
+      ASH_FLAG,
+      rstControl,
+      crc & 0xff,
+      (crc >> 8) & 0xff,
+      ASH_FLAG,
+    ]);
 
     const fullReset = new Uint8Array(cancelPrefix.length + rstFrame.length);
     fullReset.set(cancelPrefix, 0);
@@ -1331,7 +1550,11 @@ class EzspAshClient {
     }
 
     const frameId = 0x00;
-    const response1 = await this.sendEzspCommand(frameId, new Uint8Array([4]), 4000);
+    const response1 = await this.sendEzspCommand(
+      frameId,
+      new Uint8Array([4]),
+      4000,
+    );
 
     if (response1.length < 4) {
       throw new Error("Invalid EZSP version response");
@@ -1343,7 +1566,11 @@ class EzspAshClient {
     const stackVersion = response1[2] | (response1[3] << 8);
 
     if (actualVersion !== 4) {
-      const response2 = await this.sendEzspCommand(frameId, new Uint8Array([actualVersion]), 4000);
+      const response2 = await this.sendEzspCommand(
+        frameId,
+        new Uint8Array([actualVersion]),
+        4000,
+      );
       if (response2.length < 4 || response2[0] !== actualVersion) {
         throw new Error("EZSP version negotiation failed");
       }
@@ -1358,7 +1585,11 @@ class EzspAshClient {
     try {
       const getMfgTokenFrameId = 0x000b;
       const payload = new Uint8Array([tokenId]);
-      const response = await this.sendEzspCommand(getMfgTokenFrameId, payload, 4000);
+      const response = await this.sendEzspCommand(
+        getMfgTokenFrameId,
+        payload,
+        4000,
+      );
 
       // Response format: [length, ...token_data]
       // First byte is the length, actual data starts from byte 1
@@ -1379,7 +1610,9 @@ class EzspAshClient {
         const stringData = tokenData.slice(0, endIdx);
 
         // Check if token data contains only printable ASCII characters
-        const isPrintable = stringData.every((byte) => byte >= 0x20 && byte <= 0x7e);
+        const isPrintable = stringData.every(
+          (byte) => byte >= 0x20 && byte <= 0x7e,
+        );
         if (!isPrintable) {
           return undefined;
         }
@@ -1392,13 +1625,42 @@ class EzspAshClient {
     return undefined;
   }
 
+  /** EZSP launchStandaloneBootloader(0x008F, mode 1 = normal). The chip resets right after answering. */
+  public async launchStandaloneBootloader(): Promise<void> {
+    await this.ensureReady();
+    await this.initialize(false);
+    this.logger("EZSP: launchStandaloneBootloader");
+    try {
+      const resp = await this.sendEzspCommand(
+        0x008f,
+        new Uint8Array([1]),
+        3000,
+      );
+      if (resp.length > 0 && resp[0] !== 0) {
+        throw new Error(
+          `launchStandaloneBootloader failed, status 0x${resp[0].toString(16)}`,
+        );
+      }
+    } catch (e: any) {
+      // the chip may reset before the response arrives
+      if (/status 0x/.test(e?.message || "")) throw e;
+      this.logger(
+        `EZSP: no response to launchStandaloneBootloader (${e?.message || e}), assuming the chip restarted`,
+      );
+    }
+  }
+
   public async readVersion(
     implyGate: boolean = false,
   ): Promise<{ version: string; mfgString?: string; boardName?: string }> {
     await this.ensureReady();
 
     // Initialize EZSP protocol first
-    const { version: protocolVersion, stackType, stackVersion } = await this.initialize(implyGate);
+    const {
+      version: protocolVersion,
+      stackType,
+      stackVersion,
+    } = await this.initialize(implyGate);
     // Parse stack version into readable format
     const digits = [
       (stackVersion >> 12) & 0xf,
@@ -1417,12 +1679,21 @@ class EzspAshClient {
       const getValueFrameId = 0x00aa;
       const valueId = 0x11; // VALUE_VERSION_INFO
       const getValuePayload = new Uint8Array([valueId]);
-      const getValueResponse = await this.sendEzspCommand(getValueFrameId, getValuePayload, 4000);
+      const getValueResponse = await this.sendEzspCommand(
+        getValueFrameId,
+        getValuePayload,
+        4000,
+      );
 
       // Response: [status (1 byte, 4 bytes for EZSP >= 14), length, ...value_bytes]
-      buildNumber = parseVersionInfoBuild(getValueResponse, this.protocolVersion);
+      buildNumber = parseVersionInfoBuild(
+        getValueResponse,
+        this.protocolVersion,
+      );
       if (buildNumber !== null) {
-        console.log(`EZSP: Got build number from VALUE_VERSION_INFO: ${buildNumber}`);
+        console.log(
+          `EZSP: Got build number from VALUE_VERSION_INFO: ${buildNumber}`,
+        );
       }
     } catch (error) {
       console.warn("Failed to get VALUE_VERSION_INFO:", error);
@@ -1432,12 +1703,24 @@ class EzspAshClient {
     const mfgString = await this.readMfgToken(0x01);
     const boardName = await this.readMfgToken(0x02);
 
-    console.log(`EZSP: MFG_STRING = ${mfgString ? `"${mfgString}"` : "(empty)"}`);
-    console.log(`EZSP: MFG_BOARD_NAME = ${boardName ? `"${boardName}"` : "(empty)"}`);
+    console.log(
+      `EZSP: MFG_STRING = ${mfgString ? `"${mfgString}"` : "(empty)"}`,
+    );
+    console.log(
+      `EZSP: MFG_BOARD_NAME = ${boardName ? `"${boardName}"` : "(empty)"}`,
+    );
 
-    const machineVersion = buildNumber !== null ? `${versionText}.${buildNumber}` : versionText;
-    const summary = buildNumber !== null ? `${versionText} build ${buildNumber}` : versionText;
-    const details = [`EZSP v${protocolVersion}`, `stack type ${stackType}`, machineVersion];
+    const machineVersion =
+      buildNumber !== null ? `${versionText}.${buildNumber}` : versionText;
+    const summary =
+      buildNumber !== null
+        ? `${versionText} build ${buildNumber}`
+        : versionText;
+    const details = [
+      `EZSP v${protocolVersion}`,
+      `stack type ${stackType}`,
+      machineVersion,
+    ];
     const version = `${summary} (${details.join(", ")})`;
 
     return { version, mfgString, boardName };
@@ -1452,13 +1735,19 @@ class EzspAshClient {
     await this.ensureReady();
     await this.initialize();
 
-    const response = await this.sendEzspCommand(0x0026, new Uint8Array([]), 4000);
+    const response = await this.sendEzspCommand(
+      0x0026,
+      new Uint8Array([]),
+      4000,
+    );
 
     if (response.length >= 8) {
       return response.slice(0, 8);
     }
 
-    throw new Error(`Failed to read EUI64: invalid response length ${response.length}`);
+    throw new Error(
+      `Failed to read EUI64: invalid response length ${response.length}`,
+    );
   }
 
   /**
@@ -1469,7 +1758,10 @@ class EzspAshClient {
    * @param ieeeAddress - 8-byte IEEE address as Uint8Array
    * @param burnIntoUserdata - Allow ONE-TIME write to MFG_CUSTOM_EUI_64 (permanent!)
    */
-  public async writeSecondaryIeeeAddress(ieeeAddress: Uint8Array, burnIntoUserdata: boolean = false): Promise<void> {
+  public async writeSecondaryIeeeAddress(
+    ieeeAddress: Uint8Array,
+    burnIntoUserdata: boolean = false,
+  ): Promise<void> {
     if (ieeeAddress.length !== 8) {
       throw new Error("IEEE address must be 8 bytes");
     }
@@ -1490,7 +1782,9 @@ class EzspAshClient {
     if (nv3TokenId !== null) {
       // NV3 token exists - use it (rewritable)
       try {
-        this.logger(`Using NV3 token 0x${nv3TokenId.toString(16).padStart(8, "0")}`);
+        this.logger(
+          `Using NV3 token 0x${nv3TokenId.toString(16).padStart(8, "0")}`,
+        );
         await this.setTokenData(nv3TokenId, 0, ieeeAddress);
         this.logger("✓ EUI64 written to NV3 storage (rewritable)");
         return;
@@ -1544,7 +1838,9 @@ class EzspAshClient {
         const data = await this.getTokenData(tokenId, 0);
         if (data) {
           console.log(
-            `Found NV3 token 0x${tokenId.toString(16).padStart(8, "0")}: ${Array.from(data)
+            `Found NV3 token 0x${tokenId.toString(16).padStart(8, "0")}: ${Array.from(
+              data,
+            )
               .map((b) => b.toString(16).padStart(2, "0"))
               .join(":")}`,
           );
@@ -1567,7 +1863,11 @@ class EzspAshClient {
     try {
       const getMfgTokenFrameId = 0x000b;
       const payload = new Uint8Array([0x0c]); // MFG_CUSTOM_EUI_64 = 0x0C
-      const response = await this.sendEzspCommand(getMfgTokenFrameId, payload, 4000);
+      const response = await this.sendEzspCommand(
+        getMfgTokenFrameId,
+        payload,
+        4000,
+      );
 
       if (response.length < 9) {
         return null; // RCP firmware - no MFG tokens
@@ -1619,11 +1919,19 @@ class EzspAshClient {
 
   // herdsman ncpUsesPSAKeyStorage: getValue(KEY_STORAGE_VERSION)
   public async usesPsaKeyStorage(): Promise<boolean> {
-    const response = await this.sendEzspCommand(0x00aa, new Uint8Array([0x44]), 4000);
+    const response = await this.sendEzspCommand(
+      0x00aa,
+      new Uint8Array([0x44]),
+      4000,
+    );
     const offset = this.statusSize();
-    if (response.length < offset + 2) throw new Error("Invalid getValue(KEY_STORAGE_VERSION) response");
+    if (response.length < offset + 2)
+      throw new Error("Invalid getValue(KEY_STORAGE_VERSION) response");
     const status = this.readStatus(response);
-    if (status !== 0) throw new Error(`Error retrieving key storage version, status=0x${status.toString(16)}`);
+    if (status !== 0)
+      throw new Error(
+        `Error retrieving key storage version, status=0x${status.toString(16)}`,
+      );
     return response[offset + 1] === 1;
   }
 
@@ -1638,21 +1946,39 @@ class EzspAshClient {
     return ctx;
   }
 
-  public async exportKeysIntoTokenData(data: Uint8Array, nvm3Key: number, index: number): Promise<void> {
+  public async exportKeysIntoTokenData(
+    data: Uint8Array,
+    nvm3Key: number,
+    index: number,
+  ): Promise<void> {
     for (const slot of keySlotsForToken(nvm3Key, index)) {
-      const response = await this.sendEzspCommand(0x0114, this.secManContext(slot), 4000);
-      if (response.length < 4 + KEY_SIZE) throw new Error("Invalid exportKey response");
+      const response = await this.sendEzspCommand(
+        0x0114,
+        this.secManContext(slot),
+        4000,
+      );
+      if (response.length < 4 + KEY_SIZE)
+        throw new Error("Invalid exportKey response");
       // EZSP < 14 returns key before status
       const keyOffset = this.protocolVersion < 0x0e ? 0 : 4;
-      const status = this.readUInt32(response, this.protocolVersion < 0x0e ? KEY_SIZE : 0);
+      const status = this.readUInt32(
+        response,
+        this.protocolVersion < 0x0e ? KEY_SIZE : 0,
+      );
       if (status !== 0) {
-        this.logger(`exportKey type=${slot.keyType} index=${slot.keyIndex ?? 0} status=0x${status.toString(16)}`);
+        this.logger(
+          `exportKey type=${slot.keyType} index=${slot.keyIndex ?? 0} status=0x${status.toString(16)}`,
+        );
       }
       data.set(response.subarray(keyOffset, keyOffset + KEY_SIZE), slot.offset);
     }
   }
 
-  public async importKeysFromTokenData(data: Uint8Array, nvm3Key: number, index: number): Promise<void> {
+  public async importKeysFromTokenData(
+    data: Uint8Array,
+    nvm3Key: number,
+    index: number,
+  ): Promise<void> {
     for (const slot of keySlotsForToken(nvm3Key, index)) {
       const payload = new Uint8Array(18 + KEY_SIZE);
       payload.set(this.secManContext(slot));
@@ -1661,7 +1987,9 @@ class EzspAshClient {
       if (response.length < 4) throw new Error("Invalid importKey response");
       const status = this.readUInt32(response, 0);
       if (status !== 0) {
-        this.logger(`importKey type=${slot.keyType} index=${slot.keyIndex ?? 0} status=0x${status.toString(16)}`);
+        this.logger(
+          `importKey type=${slot.keyType} index=${slot.keyIndex ?? 0} status=0x${status.toString(16)}`,
+        );
       }
     }
   }
@@ -1671,7 +1999,8 @@ class EzspAshClient {
     await this.initialize();
     const response = await this.sendEzspCommand(0x0100, new Uint8Array(), 4000);
     const countSize = this.protocolVersion >= 0x12 ? 4 : 1;
-    if (response.length < countSize) throw new Error("Invalid getTokenCount response");
+    if (response.length < countSize)
+      throw new Error("Invalid getTokenCount response");
     return countSize === 4 ? this.readUInt32(response, 0) : response[0];
   }
 
@@ -1679,16 +2008,27 @@ class EzspAshClient {
     if (!Number.isInteger(tokenIndex) || tokenIndex < 0 || tokenIndex > 0xff) {
       throw new Error("Token table index must be between 0 and 255");
     }
-    const response = await this.sendEzspCommand(0x0101, new Uint8Array([tokenIndex]), 4000);
+    const response = await this.sendEzspCommand(
+      0x0101,
+      new Uint8Array([tokenIndex]),
+      4000,
+    );
     const offset = this.statusSize();
-    if (response.length < offset) throw new Error("Invalid getTokenInfo response");
+    if (response.length < offset)
+      throw new Error("Invalid getTokenInfo response");
     const status = this.readStatus(response);
     // EmberStatus LIBRARY_NOT_PRESENT (0xB5), SLStatus NOT_AVAILABLE (0x0E) on EZSP >= 14
     if (status === 0xb5 || (this.protocolVersion >= 0x0e && status === 0x0e)) {
-      throw new Error("This firmware does not support NVM3 token access (token interface library not present)");
+      throw new Error(
+        "This firmware does not support NVM3 token access (token interface library not present)",
+      );
     }
-    if (status !== 0) throw new Error(`getTokenInfo failed with status 0x${status.toString(16)}`);
-    if (response.length < offset + 8) throw new Error("Invalid getTokenInfo response");
+    if (status !== 0)
+      throw new Error(
+        `getTokenInfo failed with status 0x${status.toString(16)}`,
+      );
+    if (response.length < offset + 8)
+      throw new Error("Invalid getTokenInfo response");
     return {
       tokenIndex,
       key: this.readUInt32(response, offset),
@@ -1699,18 +2039,34 @@ class EzspAshClient {
     };
   }
 
-  public async getTokenData(tokenId: number, index: number): Promise<Uint8Array> {
-    const response = await this.sendEzspCommand(0x0102, this.tokenIndexPayload(tokenId, index), 4000);
+  public async getTokenData(
+    tokenId: number,
+    index: number,
+  ): Promise<Uint8Array> {
+    const response = await this.sendEzspCommand(
+      0x0102,
+      this.tokenIndexPayload(tokenId, index),
+      4000,
+    );
     const offset = this.statusSize();
-    if (response.length < offset + 4) throw new Error("Invalid getTokenData response");
+    if (response.length < offset + 4)
+      throw new Error("Invalid getTokenData response");
     const status = this.readStatus(response);
-    if (status !== 0) throw new Error(`getTokenData failed with status 0x${status.toString(16)}`);
+    if (status !== 0)
+      throw new Error(
+        `getTokenData failed with status 0x${status.toString(16)}`,
+      );
     const size = this.readUInt32(response, offset);
-    if (response.length < offset + 4 + size) throw new Error("Truncated getTokenData response");
+    if (response.length < offset + 4 + size)
+      throw new Error("Truncated getTokenData response");
     return response.slice(offset + 4, offset + 4 + size);
   }
 
-  public async setTokenData(tokenId: number, index: number, data: Uint8Array): Promise<void> {
+  public async setTokenData(
+    tokenId: number,
+    index: number,
+    data: Uint8Array,
+  ): Promise<void> {
     if (data.length > 0xffffffff) throw new Error("Token data is too large");
     const tokenData = this.tokenIndexPayload(tokenId, index);
     const payload = new Uint8Array(tokenData.length + 4 + data.length);
@@ -1718,7 +2074,8 @@ class EzspAshClient {
     new DataView(payload.buffer).setUint32(tokenData.length, data.length, true);
     payload.set(data, tokenData.length + 4);
     const response = await this.sendEzspCommand(0x0103, payload, 4000);
-    if (response.length < this.statusSize()) throw new Error("Invalid setTokenData response");
+    if (response.length < this.statusSize())
+      throw new Error("Invalid setTokenData response");
     const status = this.readStatus(response);
     if (status !== 0) {
       throw new Error(
@@ -1743,7 +2100,9 @@ class EzspAshClient {
     );
     this.assertStatus(profile, "setConfigurationValue(STACK_PROFILE)");
     // PARENT_INFO_IN_TOKEN | END_DEVICE_REJOIN_ON_REBOOT
-    return this.readStatus(await this.sendEzspCommand(0x0017, new Uint8Array([0x03, 0x00]), 8000));
+    return this.readStatus(
+      await this.sendEzspCommand(0x0017, new Uint8Array([0x03, 0x00]), 8000),
+    );
   }
 
   public async getTrustCenterAddress(): Promise<Uint8Array> {
@@ -1751,7 +2110,8 @@ class EzspAshClient {
     this.assertStatus(response, "getCurrentSecurityState");
     // status, uint16 bitmask, EUI64
     const offset = this.statusSize() + 2;
-    if (response.length < offset + 8) throw new Error("Invalid getCurrentSecurityState response");
+    if (response.length < offset + 8)
+      throw new Error("Invalid getCurrentSecurityState response");
     return response.slice(offset, offset + 8);
   }
 
@@ -1770,11 +2130,17 @@ class EzspAshClient {
     const removeListener = this.addEventListener((event) => {
       if (event.type === "scanComplete") {
         completed = true;
-        if (event.status !== 0) scanError = new Error(`Energy scan failed with status 0x${event.status.toString(16)}`);
+        if (event.status !== 0)
+          scanError = new Error(
+            `Energy scan failed with status 0x${event.status.toString(16)}`,
+          );
       } else if (event.type === "energyScanResult") {
         channelsScanned++;
         onResult(event.channel, event.rssi);
-        onProgress(Math.min(99, channelsScanned * 6), `Channel ${event.channel}: ${event.rssi} dBm`);
+        onProgress(
+          Math.min(99, channelsScanned * 6),
+          `Channel ${event.channel}: ${event.rssi} dBm`,
+        );
       }
     });
 
@@ -1785,9 +2151,11 @@ class EzspAshClient {
       payload[5] = duration;
       const response = await this.sendEzspCommand(0x001a, payload, 4000);
       this.assertStatus(response, "startScan");
-      const timeoutAt = Date.now() + Math.min(300000, Math.max(15000, 2 ** duration * 16000));
+      const timeoutAt =
+        Date.now() + Math.min(300000, Math.max(15000, 2 ** duration * 16000));
       while (!completed && Date.now() < timeoutAt) await sleep(100);
-      if (!completed) throw new Error("Timed out waiting for energy scan completion");
+      if (!completed)
+        throw new Error("Timed out waiting for energy scan completion");
       if (scanError) throw scanError;
       onProgress(100, "Energy scan complete");
     } finally {
@@ -1801,27 +2169,40 @@ class EzspAshClient {
     }
     await this.ensureReady();
     await this.initialize();
-    this.assertStatus(await this.sendEzspCommand(0x0083, new Uint8Array([1]), 4000), "mfglibInternalStart");
+    this.assertStatus(
+      await this.sendEzspCommand(0x0083, new Uint8Array([1]), 4000),
+      "mfglibInternalStart",
+    );
     try {
       this.assertStatus(
         await this.sendEzspCommand(0x008a, new Uint8Array([channel]), 4000),
         "mfglibInternalSetChannel",
       );
     } catch (error) {
-      await this.sendEzspCommand(0x0084, new Uint8Array(), 4000).catch(() => {});
+      await this.sendEzspCommand(0x0084, new Uint8Array(), 4000).catch(
+        () => {},
+      );
       throw error;
     }
     this.monitorChannel = channel;
   }
 
   public async stopPacketMonitor(): Promise<void> {
-    this.assertStatus(await this.sendEzspCommand(0x0084, new Uint8Array(), 4000), "mfglibInternalEnd");
+    this.assertStatus(
+      await this.sendEzspCommand(0x0084, new Uint8Array(), 4000),
+      "mfglibInternalEnd",
+    );
   }
 
   private dispatchCallback(frameId: number, body: Uint8Array): void {
-    const emit = (event: EzspEvent) => this.eventListeners.forEach((listener) => listener(event));
+    const emit = (event: EzspEvent) =>
+      this.eventListeners.forEach((listener) => listener(event));
     if (frameId === 0x0048 && body.length >= 2) {
-      emit({ type: "energyScanResult", channel: body[0], rssi: (body[1] << 24) >> 24 });
+      emit({
+        type: "energyScanResult",
+        channel: body[0],
+        rssi: (body[1] << 24) >> 24,
+      });
     } else if (frameId === 0x001c && body.length >= 1 + this.statusSize()) {
       const status = this.readStatus(body, 1);
       emit({ type: "scanComplete", channel: body[0], status });
@@ -1862,17 +2243,25 @@ class EzspAshClient {
   }
 
   private readStatus(data: Uint8Array, offset = 0): number {
-    if (data.length < offset + this.statusSize()) throw new Error("Truncated EZSP status");
-    return this.statusSize() === 1 ? data[offset] : this.readUInt32(data, offset);
+    if (data.length < offset + this.statusSize())
+      throw new Error("Truncated EZSP status");
+    return this.statusSize() === 1
+      ? data[offset]
+      : this.readUInt32(data, offset);
   }
 
   private readUInt32(data: Uint8Array, offset: number): number {
-    return new DataView(data.buffer, data.byteOffset, data.byteLength).getUint32(offset, true);
+    return new DataView(
+      data.buffer,
+      data.byteOffset,
+      data.byteLength,
+    ).getUint32(offset, true);
   }
 
   private assertStatus(data: Uint8Array, command: string): void {
     const status = this.readStatus(data);
-    if (status !== 0) throw new Error(`${command} failed with status 0x${status.toString(16)}`);
+    if (status !== 0)
+      throw new Error(`${command} failed with status 0x${status.toString(16)}`);
   }
 
   /**
@@ -1938,7 +2327,12 @@ class EzspAshClient {
     }
     await Promise.race([
       this.readyPromise,
-      new Promise((_, reject) => setTimeout(() => reject(new Error("Timed out waiting for EZSP reset")), 4000)),
+      new Promise((_, reject) =>
+        setTimeout(
+          () => reject(new Error("Timed out waiting for EZSP reset")),
+          4000,
+        ),
+      ),
     ]);
     this.initialized = true;
   }
@@ -1949,7 +2343,11 @@ class EzspAshClient {
     this.readyReject = null;
   }
 
-  private async sendEzspCommand(frameId: number, payload: Uint8Array, timeoutMs = 2000): Promise<Uint8Array> {
+  private async sendEzspCommand(
+    frameId: number,
+    payload: Uint8Array,
+    timeoutMs = 2000,
+  ): Promise<Uint8Array> {
     if (this.pendingResponse) throw new Error("EZSP request already in flight");
     const seq = this.ezspSeq;
     this.ezspSeq = (this.ezspSeq + 1) & 0xff;
@@ -2112,7 +2510,9 @@ class EzspAshClient {
         this.buffer = this.buffer.slice(idx + 1);
         if (!frameBytes.length) continue;
         try {
-          const parsed = this.parseFrame(this.unstuff(new Uint8Array(frameBytes)));
+          const parsed = this.parseFrame(
+            this.unstuff(new Uint8Array(frameBytes)),
+          );
           this.handleFrame(parsed);
         } catch (err) {
           // console.warn("ASH frame parse error", err);
@@ -2269,7 +2669,12 @@ class EzspAshClient {
       this.dispatchCallback(frameId, body);
       return;
     }
-    if ((frameControl & 0x80) === 0 || !this.pendingResponse || this.pendingResponse.seq !== seq) return;
+    if (
+      (frameControl & 0x80) === 0 ||
+      !this.pendingResponse ||
+      this.pendingResponse.seq !== seq
+    )
+      return;
 
     const pending = this.pendingResponse;
     if (frameId !== pending.frameId) return;
@@ -2387,7 +2792,11 @@ class CpcClient {
    * Build a CPC frame
    * Frame format: FLAG(1) + endpoint(1) + length(2) + control(1) + HCS(2) + [payload] + [FCS(2)]
    */
-  private buildFrame(endpoint: number, payload: Uint8Array, controlByte?: number): Uint8Array {
+  private buildFrame(
+    endpoint: number,
+    payload: Uint8Array,
+    controlByte?: number,
+  ): Uint8Array {
     const payloadLen = payload.length > 0 ? payload.length + 2 : 0; // +2 for FCS if payload exists
     const control = controlByte ?? CPC_FRAME_TYPE_UNNUMBERED << 6; // Default: Unnumbered frame
 
@@ -2480,11 +2889,19 @@ class CpcClient {
     value: Uint8Array = new Uint8Array(0),
     timeout = 1000,
   ): Promise<Uint8Array> {
-    const unnumberedPayload = this.buildUnnumberedPayload(CPC_CMD_SYSTEM_PROP_VALUE_GET, propertyId, value);
+    const unnumberedPayload = this.buildUnnumberedPayload(
+      CPC_CMD_SYSTEM_PROP_VALUE_GET,
+      propertyId,
+      value,
+    );
 
     // Control byte: U-frame (0xC0) + POLL_FINAL (0x04) = 0xC4
     const control = (CPC_FRAME_TYPE_UNNUMBERED << 6) | CPC_UFRAME_POLL_FINAL;
-    const frame = this.buildFrame(CPC_ENDPOINT_SYSTEM, unnumberedPayload, control);
+    const frame = this.buildFrame(
+      CPC_ENDPOINT_SYSTEM,
+      unnumberedPayload,
+      control,
+    );
 
     // console.log(
     //   `CPC TX: ${Array.from(frame)
@@ -2513,7 +2930,11 @@ class CpcClient {
   public async requestVersion(): Promise<string | null> {
     // Try SECONDARY_CPC_VERSION first (returns 3 x uint32_t) - like get_cpc_version() in Python
     try {
-      const response = await this.sendUnnumberedCommand(CPC_PROP_SECONDARY_CPC_VERSION, new Uint8Array(0), 1000);
+      const response = await this.sendUnnumberedCommand(
+        CPC_PROP_SECONDARY_CPC_VERSION,
+        new Uint8Array(0),
+        1000,
+      );
 
       // console.log(
       //   `CPC version response: ${Array.from(response)
@@ -2523,16 +2944,35 @@ class CpcClient {
 
       // Parse UnnumberedFrame response: cmd(1) + seq(1) + len(2) + prop_payload
       // prop_payload: property_id(4) + 3 x uint32(12)
-      if (response.length >= 8 && response[0] === CPC_CMD_SYSTEM_PROP_VALUE_IS) {
+      if (
+        response.length >= 8 &&
+        response[0] === CPC_CMD_SYSTEM_PROP_VALUE_IS
+      ) {
         const payloadLen = response[2] | (response[3] << 8);
         // CPC version: property_id(4) + 3 x uint32(12) = 16 bytes
         if (payloadLen >= 16 && response.length >= 20) {
-          const propId = response[4] | (response[5] << 8) | (response[6] << 16) | (response[7] << 24);
+          const propId =
+            response[4] |
+            (response[5] << 8) |
+            (response[6] << 16) |
+            (response[7] << 24);
           if (propId === CPC_PROP_SECONDARY_CPC_VERSION) {
             // 3 x uint32 little-endian starting at offset 8
-            const major = response[8] | (response[9] << 8) | (response[10] << 16) | (response[11] << 24);
-            const minor = response[12] | (response[13] << 8) | (response[14] << 16) | (response[15] << 24);
-            const patch = response[16] | (response[17] << 8) | (response[18] << 16) | (response[19] << 24);
+            const major =
+              response[8] |
+              (response[9] << 8) |
+              (response[10] << 16) |
+              (response[11] << 24);
+            const minor =
+              response[12] |
+              (response[13] << 8) |
+              (response[14] << 16) |
+              (response[15] << 24);
+            const patch =
+              response[16] |
+              (response[17] << 8) |
+              (response[18] << 16) |
+              (response[19] << 24);
             return `${major}.${minor}.${patch}`;
           }
         }
@@ -2543,7 +2983,11 @@ class CpcClient {
 
     // Try SECONDARY_APP_VERSION (returns string like "4.4.0") - like get_secondary_version() in Python
     try {
-      const response = await this.sendUnnumberedCommand(CPC_PROP_SECONDARY_APP_VERSION, new Uint8Array(0), 1000);
+      const response = await this.sendUnnumberedCommand(
+        CPC_PROP_SECONDARY_APP_VERSION,
+        new Uint8Array(0),
+        1000,
+      );
 
       // console.log(
       //   `CPC app version response: ${Array.from(response)
@@ -2551,14 +2995,24 @@ class CpcClient {
       //     .join(" ")}`
       // );
 
-      if (response.length >= 8 && response[0] === CPC_CMD_SYSTEM_PROP_VALUE_IS) {
+      if (
+        response.length >= 8 &&
+        response[0] === CPC_CMD_SYSTEM_PROP_VALUE_IS
+      ) {
         const payloadLen = response[2] | (response[3] << 8);
         if (payloadLen >= 4 && response.length >= 4 + payloadLen) {
-          const propId = response[4] | (response[5] << 8) | (response[6] << 16) | (response[7] << 24);
+          const propId =
+            response[4] |
+            (response[5] << 8) |
+            (response[6] << 16) |
+            (response[7] << 24);
           if (propId === CPC_PROP_SECONDARY_APP_VERSION) {
             // Value starts at offset 8
             const versionBytes = response.slice(8, 4 + payloadLen);
-            const version = new TextDecoder().decode(versionBytes).replace(/\0/g, "").trim();
+            const version = new TextDecoder()
+              .decode(versionBytes)
+              .replace(/\0/g, "")
+              .trim();
             if (version && version !== "UNDEFINED") return version;
           }
         }
@@ -2712,20 +3166,39 @@ class CpcClient {
 
       // Check for 4-byte property ID format
       if (payload.length >= 5) {
-        const propId = payload[1] | (payload[2] << 8) | (payload[3] << 16) | (payload[4] << 24);
+        const propId =
+          payload[1] |
+          (payload[2] << 8) |
+          (payload[3] << 16) |
+          (payload[4] << 24);
 
         // Property 0x03 = PROP_SECONDARY_CPC_VERSION (3 x uint32_t)
         if (propId === CPC_PROP_SECONDARY_CPC_VERSION && payload.length >= 17) {
-          const major = payload[5] | (payload[6] << 8) | (payload[7] << 16) | (payload[8] << 24);
-          const minor = payload[9] | (payload[10] << 8) | (payload[11] << 16) | (payload[12] << 24);
-          const patch = payload[13] | (payload[14] << 8) | (payload[15] << 16) | (payload[16] << 24);
+          const major =
+            payload[5] |
+            (payload[6] << 8) |
+            (payload[7] << 16) |
+            (payload[8] << 24);
+          const minor =
+            payload[9] |
+            (payload[10] << 8) |
+            (payload[11] << 16) |
+            (payload[12] << 24);
+          const patch =
+            payload[13] |
+            (payload[14] << 8) |
+            (payload[15] << 16) |
+            (payload[16] << 24);
           return `${major}.${minor}.${patch}`;
         }
 
         // Property 0x04 = PROP_SECONDARY_APP_VERSION (string)
         if (propId === CPC_PROP_SECONDARY_APP_VERSION && payload.length > 7) {
           const versionBytes = payload.slice(5, -2); // Skip CMD+PropID, exclude FCS
-          const version = new TextDecoder().decode(versionBytes).replace(/\0/g, "").trim();
+          const version = new TextDecoder()
+            .decode(versionBytes)
+            .replace(/\0/g, "")
+            .trim();
           if (version) return version;
         }
       }
