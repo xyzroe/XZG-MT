@@ -1359,7 +1359,8 @@ export class SilabsTools {
         : [firmwareType];
 
     const errors: string[] = [];
-    this.board = slBoardType(implyGate);
+    if (this.board === "no-pins") doReset = false;
+    else this.board = slBoardType(implyGate);
 
     const direct = this.host.canDriveRts();
     // Scanning more rates than asked for is only free on a local port (a remote bridge is reconfigured each time)

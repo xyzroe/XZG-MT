@@ -138,7 +138,7 @@ test("GBL metadata baud rate, then the file name, then nothing", () => {
 
 // --- enterSilabsBootloader ---
 
-function entry(appBaud: number | null, pinWorks: number | null) {
+function entry(appBaud: number | null, pinWorks: number | null, pinModes = 2) {
   const st = { baud: 0, inBl: false, pins: 0, launched: [] as number[], restored: 0 };
   const run = () =>
     enterSilabsBootloader({
@@ -147,7 +147,7 @@ function entry(appBaud: number | null, pinWorks: number | null) {
         if (!st.inBl || st.baud !== 115200) throw new Error("Timeout waiting for bootloader version");
         return "1";
       },
-      pinEntries: [0, 1].map((i) => async () => {
+      pinEntries: [0, 1].slice(0, pinModes).map((i) => async () => {
         st.pins++;
         if (i === pinWorks) st.inBl = true;
       }),
@@ -182,6 +182,13 @@ test("bootloader entry: EZSP command is tried at each application baud, pin sett
   assert.deepEqual(st.launched, [230400, 115200, 460800]);
   assert.equal(st.restored, 1);
   assert.equal(st.baud, 115200);
+});
+
+test("bootloader entry: without pin sequences (SLZB-07) the EZSP command is used right away", async () => {
+  const { st, run } = entry(230400, null, 0);
+  assert.deepEqual(await run(), { pinEntry: null });
+  assert.equal(st.pins, 0);
+  assert.deepEqual(st.launched, [230400]);
 });
 
 test("bootloader entry: total failure restores pins and the selected baud", async () => {

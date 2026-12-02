@@ -134,6 +134,7 @@ import {
   flashWarning,
   autoBslToggle,
   implyGateToggle,
+  slNoPinsToggle,
   findBaudToggle,
   multiFilesContainer,
   updateUIForFamily,
@@ -1796,6 +1797,9 @@ function loadCtrlSettings() {
     if (implyGateToggle && implyGateValue !== null)
       implyGateToggle.checked = implyGateValue === "1";
 
+    if (slNoPinsToggle)
+      slNoPinsToggle.checked = localStorage.getItem("slNoPins") === "1";
+
     const findBaudValue = localStorage.getItem("findBaud");
     if (findBaudToggle && findBaudValue !== null)
       findBaudToggle.checked = findBaudValue === "1";
@@ -1841,6 +1845,8 @@ export function saveCtrlSettings() {
       localStorage.setItem("invertLevel", invertLevel.checked ? "1" : "0");
     if (implyGateToggle)
       localStorage.setItem("implyGate", implyGateToggle.checked ? "1" : "0");
+    if (slNoPinsToggle)
+      localStorage.setItem("slNoPins", slNoPinsToggle.checked ? "1" : "0");
     if (findBaudToggle)
       localStorage.setItem("findBaud", findBaudToggle.checked ? "1" : "0");
     if (bitrateInput)
@@ -2039,6 +2045,11 @@ async function enterBsl(): Promise<void> {
     return;
   }
 
+  if (getSelectedFamily() === "sl" && currentSlBoard() === "no-pins") {
+    await enterSlBootloader(false);
+    return;
+  }
+
   const bslTpl = (bslUrlInput?.value || "").trim();
   if (activeConnection === "serial") {
     log(
@@ -2098,6 +2109,9 @@ async function performReset(): Promise<void> {
     log("Already in BSL mode: application reset skipped");
     return;
   }
+
+  if (getSelectedFamily() === "sl" && currentSlBoard() === "no-pins")
+    throw new Error("this board has no reset pin that a browser can drive");
 
   //const auto = !!autoBslToggle?.checked; // same toggle governs whether to use sequences
   //const remotePinMode = !!pinModeSelect?.checked;
@@ -2166,7 +2180,11 @@ async function performReset(): Promise<void> {
 }
 
 /** Wiring of the Silabs board according to the UI settings. */
-const currentSlBoard = () => slBoardType(implyGateToggle?.checked ?? false);
+const currentSlBoard = () =>
+  slBoardType(
+    implyGateToggle?.checked ?? false,
+    slNoPinsToggle?.checked ?? false,
+  );
 
 /** Brings a Silabs chip to the bootloader menu at 115200 baud (shared by chip info and flashing). */
 async function enterSlBootloader(tryAllPinModes: boolean): Promise<void> {
@@ -2180,14 +2198,11 @@ async function enterSlBootloader(tryAllPinModes: boolean): Promise<void> {
     tools.setBoard(currentSlBoard());
   };
   tools.setBoard(currentSlBoard());
-  const pinModes: Array<[boolean, boolean]> = tryAllPinModes
-    ? [
-        [invert, gate],
-        [!invert, gate],
-        [invert, !gate],
-        [!invert, !gate],
-      ]
-    : [[invert, gate]];
+  const noPins = currentSlBoard() === "no-pins";
+  const pinModes: Array<[boolean, boolean]> = [];
+  if (!noPins) pinModes.push([invert, gate]);
+  if (!noPins && tryAllPinModes)
+    pinModes.push([!invert, gate], [invert, !gate], [!invert, !gate]);
   const { pinEntry } = await enterSilabsBootloader({
     setBaud: (baud) => tools.setBaud(baud),
     query: () => tools.resyncBootloader({ attempts: 2, timeoutMs: 1500 }),
@@ -2200,9 +2215,10 @@ async function enterSlBootloader(tryAllPinModes: boolean): Promise<void> {
     restorePins: () => setPinMode(invert, gate),
     // Boards where the pins do not reach the bootloader (RTS may be flow-control CTS)
     ezspLaunch:
-      activeConnection === "serial"
+      activeConnection === "serial" || noPins
         ? () => tools.launchBootloaderViaEzsp()
         : undefined,
+    // probeSilabs() puts the detected application rate into the selector, so it is tried first
     appBauds: slBaudCandidates(parseInt(bitrateInput.value, 10) || 115200),
     log,
   });
@@ -2215,6 +2231,7 @@ async function startSlApplication(): Promise<void> {
   try {
     await sl_tools.runApplication();
   } catch (e: any) {
+    if (currentSlBoard() === "no-pins") throw e;
     log(
       `Bootloader "run" failed (${e?.message || String(e)}), using a pin reset`,
     );

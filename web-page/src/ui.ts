@@ -22,6 +22,8 @@ const invertLevelWrap = document.getElementById("invertLevelWrap") as HTMLElemen
 export const implyGateToggle = document.getElementById("implyGateToggle") as HTMLInputElement | null;
 export const invertLevel = document.getElementById("invertLevel") as HTMLInputElement | null;
 export const bootloaderOnlyToggle = document.getElementById("bootloaderOnlyToggle") as HTMLInputElement | null;
+export const slNoPinsToggle = document.getElementById("slNoPinsToggle") as HTMLInputElement | null;
+const slNoPinsWrap = document.getElementById("slNoPinsWrap") as HTMLElement | null;
 const bootloaderOnlyWrap = document.getElementById("bootloaderOnlyWrap") as HTMLElement | null;
 
 // Serial section
@@ -234,6 +236,7 @@ rstUrlInput?.addEventListener("change", saveCtrlSettings);
 baudUrlInput?.addEventListener("change", saveCtrlSettings);
 invertLevel?.addEventListener("change", saveCtrlSettings);
 implyGateToggle?.addEventListener("change", saveCtrlSettings);
+slNoPinsToggle?.addEventListener("change", saveCtrlSettings);
 bridgeHostInput?.addEventListener("input", scheduleBridgeRefresh);
 bridgePortInput?.addEventListener("input", scheduleBridgeRefresh);
 findBaudToggle?.addEventListener("change", saveCtrlSettings);
@@ -445,6 +448,7 @@ function resetToDefaultUI() {
     { el: implyGateWrap, show: true },
     { el: invertLevelWrap, show: true },
     { el: bootloaderOnlyWrap, show: false },
+    { el: slNoPinsWrap, show: false },
     // Buttons - default: basic visible
     { el: readFlashBtn, show: true },
     { el: resetDebugBtn, show: false },
@@ -502,6 +506,7 @@ export function updateUIForFamily() {
       { el: btnNvErase, show: false },
       { el: silabsToolsSection, show: true },
       { el: slRecoveryHelp, show: true },
+      { el: slNoPinsWrap, show: true },
       { el: flashSizeWrap, show: false },
       { el: ieeeMacWrap, show: false },
       { el: flashOptionsWrap, show: false },
@@ -620,7 +625,7 @@ monitorOnlyToggle?.addEventListener("change", () => {
 // Monitor mode sends no commands, so the control-line options and Auto BSL do not apply
 function applyMonitorLock() {
   const locked = !!monitorOnlyToggle?.checked || !!activeConnection;
-  for (const toggle of [findBaudToggle, implyGateToggle, invertLevel, bootloaderOnlyToggle, autoBslToggle]) {
+  for (const toggle of [findBaudToggle, implyGateToggle, invertLevel, bootloaderOnlyToggle, autoBslToggle, slNoPinsToggle]) {
     if (toggle) toggle.disabled = locked;
   }
 }

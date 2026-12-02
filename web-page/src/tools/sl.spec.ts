@@ -195,7 +195,7 @@ test("SilabsTools with a mock chip", concurrent, async (t) => {
   });
 
   it("chip that transmits only while RTS is asserted, NCP at 460800 with the selector at 115200", async () => {
-    const { chip, tools } = setup({ ctsGated: true, appBaud: 460800 });
+    const { tools } = setup({ ctsGated: true, appBaud: 460800 });
     const r = await tools.probe("ezsp", 115200, true, true);
     assert.equal(r.baudrate, 460800);
     assert.equal(r.firmwareType, "ezsp");
@@ -244,6 +244,20 @@ test("SilabsTools with a mock chip", concurrent, async (t) => {
     await tools.getChipInfo();
     assert.deepEqual(Array.from(await tools.readSecondaryIeeeAddress()), [1, 2, 3, 4, 5, 6, 7, 8]);
     assert.equal(chip.ashInBootloader, 0);
+  });
+
+  it("SLZB-07 preset: EZSP entry at the detected baud and menu `2`, never a pin reset", async () => {
+    const { chip, tools } = setup({ ctsGated: true, appBaud: 460800 });
+    tools.setBoard("no-pins");
+    const found = await tools.probe("auto", 115200, true, false);
+    assert.equal(found.baudrate, 460800);
+    await tools.setBaud(found.baudrate);
+    await tools.launchBootloaderViaEzsp();
+    await tools.setBaud(115200);
+    assert.equal(await tools.resyncBootloader(), "3.02.01");
+    await tools.runApplication();
+    assert.equal(chip.mode, "app");
+    assert.equal(chip.resets, 0);
   });
 
   it("EZSP bootloader entry, then the menu answers although an EZSP client was used before", async () => {

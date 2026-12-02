@@ -80,11 +80,14 @@ export function deriveControlConfig(meta: {
  *   transistors, and bridges that use RTS as flow-control CTS let the chip transmit. serialx / universal-silabs-flasher
  *   open every port this way.
  * - "direct": RTS is RESET and DTR is BOOT. Both released, because asserted lines would hold the chip in reset.
+ * - "no-pins": SMLIGHT SLZB-07 family. RESET/BOOT hang on GPIO 4/5 of the CP210x, which Web Serial cannot drive, and
+ *   RTS is flow control. Both asserted; pin entry and pin resets are skipped. It is a UI preset because the USB ID
+ *   (10c4:ea60) is the generic CP210x one and Web Serial does not report the product name.
  */
-export type SlBoard = "direct" | "gated";
+export type SlBoard = "direct" | "gated" | "no-pins";
 
-export const slBoardType = (implyGate: boolean): SlBoard =>
-  implyGate ? "gated" : "direct";
+export const slBoardType = (implyGate: boolean, noPins = false): SlBoard =>
+  noPins ? "no-pins" : implyGate ? "gated" : "direct";
 
 export const idlesAsserted = (board: SlBoard) => board !== "direct";
 
