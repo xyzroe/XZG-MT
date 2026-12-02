@@ -9,6 +9,10 @@ import {
   checkGblMatchesChip,
   resyncBootloaderMenu,
   BlResyncDeps,
+  gblBaudrate,
+  slImageBaudrate,
+  slBaudCandidates,
+  enterSilabsBootloader,
 } from "./sl-bootloader";
 
 const hex = (s: string) => Uint8Array.from(s.trim().split(/\s+/).map((h) => parseInt(h, 16)));
@@ -149,4 +153,89 @@ test("resync: without RTS control (remote pin mode) there is no RTS nudge", asyn
   await assert.rejects(resyncBootloaderMenu(deps));
   assert.equal(st.queries, 3);
   assert.equal(st.held, 0);
+});
+
+// --- application baud rate of an image ---
+
+function gblWithMetadata(text: string): Uint8Array {
+  const meta = new TextEncoder().encode(text);
+  const out = new Uint8Array(16 + 8 + meta.length);
+  const v = new DataView(out.buffer);
+  v.setUint32(0, 0x03a617eb, true);
+  v.setUint32(4, 8, true);
+  out.set([0xf6, 0x08, 0x08, 0xf6], 16);
+  v.setUint32(20, meta.length, true);
+  out.set(meta, 24);
+  return out;
+}
+
+test("GBL metadata baud rate, then the file name, then nothing", () => {
+  const gblFile = gblWithMetadata('{"baudrate": 460800, "fw_type": "zigbee_ncp", "fw_variant": "hw_flow"}');
+  assert.equal(gblBaudrate(gblFile), 460800);
+  assert.equal(slImageBaudrate(gblFile, "x_115200_y.gbl"), 460800);
+  assert.equal(gblBaudrate(gblWithMetadata("not json")), null);
+  assert.equal(gblBaudrate(gblWithMetadata('{"baudrate": 12}')), null);
+  assert.equal(gblBaudrate(gblWithMetadata("null")), null);
+  const name = "smlight_slzb07Mg24_zigbee_ncp_2026.6.2_9.1.2_460800_hw_flow.gbl";
+  assert.equal(slImageBaudrate(gbl(0x4000), name), 460800);
+  assert.equal(slImageBaudrate(gbl(0x4000), "ncp_202401_230400_x.gbl"), 230400);
+  assert.equal(slImageBaudrate(gbl(0x4000), "ncp_202401_.gbl"), null);
+  assert.deepEqual(slBaudCandidates(460800, 115200), [460800, 115200, 230400]);
+});
+
+// --- enterSilabsBootloader ---
+
+function entry(appBaud: number | null, pinWorks: number | null) {
+  const st = { baud: 0, inBl: false, pins: 0, launched: [] as number[], restored: 0, aborted: 0 };
+  const run = () =>
+    enterSilabsBootloader({
+      setBaud: async (b) => void (st.baud = b),
+      query: async () => {
+        if (!st.inBl || st.baud !== 115200) throw new Error("Timeout waiting for bootloader version");
+        return "1";
+      },
+      pinEntries: [0, 1].map((i) => async () => {
+        st.pins++;
+        if (i === pinWorks) st.inBl = true;
+      }),
+      restorePins: () => void st.restored++,
+      ezspLaunch: async () => {
+        st.launched.push(st.baud);
+        if (st.baud !== appBaud) throw new Error("Timed out waiting for EZSP reset");
+        st.inBl = true;
+      },
+      ezspAbort: async () => void st.aborted++,
+      appBauds: [230400, 115200, 460800],
+      log: () => {},
+    });
+  return { st, run };
+}
+
+test("bootloader entry: menu already up -> pins untouched", async () => {
+  const { st, run } = entry(null, null);
+  st.inBl = true;
+  assert.deepEqual(await run(), { pinEntry: null });
+  assert.equal(st.pins, 0);
+});
+
+test("bootloader entry: a working pin mode is kept", async () => {
+  const { st, run } = entry(null, 1);
+  assert.deepEqual(await run(), { pinEntry: 1 });
+  assert.equal(st.restored, 0);
+});
+
+test("bootloader entry: EZSP command is tried at each application baud, pin settings restored on success", async () => {
+  const { st, run } = entry(460800, null);
+  assert.deepEqual(await run(), { pinEntry: null });
+  assert.deepEqual(st.launched, [230400, 115200, 460800]);
+  assert.equal(st.restored, 1);
+  assert.equal(st.baud, 115200);
+});
+
+test("bootloader entry: total failure restores pins, lines and the selected baud", async () => {
+  const { st, run } = entry(null, null);
+  await assert.rejects(run(), /Timeout waiting for bootloader version/);
+  assert.equal(st.restored, 1);
+  assert.equal(st.aborted, 1);
+  assert.equal(st.baud, 230400);
 });

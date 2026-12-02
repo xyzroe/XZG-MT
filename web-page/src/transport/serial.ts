@@ -8,6 +8,7 @@ export class SerialPort {
   private onTxCb: ((data: Uint8Array) => void) | null = null;
   private readonly bitrate: number;
   private baudRate: number;
+  private hardwareFlow = false;
 
   constructor(bitrate: number) {
     this.bitrate = bitrate;
@@ -83,7 +84,11 @@ export class SerialPort {
   //     this.startIO();
   // }
 
-  async reopenWithBaudrate(baud: number): Promise<void> {
+  /** With flowControl "hardware" the driver owns RTS/CTS until the next reopen without it. */
+  async reopenWithBaudrate(
+    baud: number,
+    flowControl: "none" | "hardware" = "none",
+  ): Promise<void> {
     const p = this.port;
     if (!p) throw new Error("serial not open");
     // Tear down current IO and re-open at new baudrate
@@ -103,7 +108,9 @@ export class SerialPort {
       }
       if (this.writer) {
         try {
-          await this.writer.close();
+          // close() waits for pending writes, which never finish while CTS is inactive
+          if (this.hardwareFlow) await this.writer.abort();
+          else await this.writer.close();
         } catch {
           // ignore
         }
@@ -125,8 +132,9 @@ export class SerialPort {
       this.writer = null;
       throw err;
     }
+    this.hardwareFlow = false;
     try {
-      await this.openWithRetry(p, baud);
+      await this.openWithRetry(p, baud, flowControl);
     } catch (err) {
       // Keep the session usable at the previous rate instead of leaving the port closed
       await this.openWithRetry(p, this.baudRate).catch(() => {});
@@ -134,6 +142,7 @@ export class SerialPort {
       throw err;
     }
     this.baudRate = baud;
+    this.hardwareFlow = flowControl === "hardware";
     this.startIO();
   }
 
@@ -142,10 +151,19 @@ export class SerialPort {
   }
 
   // The OS may not have released the handle right after close() (seen on Windows)
-  private async openWithRetry(p: NativeSerialPort, baud: number, attempts = 3): Promise<void> {
+  private async openWithRetry(
+    p: NativeSerialPort,
+    baud: number,
+    flowControl: "none" | "hardware" = "none",
+    attempts = 3,
+  ): Promise<void> {
     for (let attempt = 1; ; attempt++) {
       try {
-        await p.open({ baudRate: baud });
+        await p.open(
+          flowControl === "hardware"
+            ? { baudRate: baud, flowControl }
+            : { baudRate: baud },
+        );
         return;
       } catch (err) {
         if (attempt >= attempts) throw err;
@@ -172,6 +190,7 @@ export class SerialPort {
   async setSignals(signals: SerialSignals): Promise<void> {
     const p = this.port;
     if (!p || !p.setSignals) return; // not supported on some platforms
+    if (this.hardwareFlow) return; // RTS belongs to the driver
     await p.setSignals(signals);
   }
 
@@ -197,7 +216,8 @@ export class SerialPort {
       // ignore
     }
     try {
-      await this.writer?.close();
+      if (this.hardwareFlow) await this.writer?.abort();
+      else await this.writer?.close();
     } catch {
       // ignore
     }

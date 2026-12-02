@@ -54,6 +54,49 @@ export function gblFlashStartAddress(gbl: Uint8Array): number | null {
   return null;
 }
 
+const GBL_METADATA_TAG = 0xf60808f6;
+const GBL_END_TAG = 0xfc0404fc;
+const SL_STANDARD_BAUDS = new Set([38400, 57600, 115200, 230400, 460800, 921600]);
+
+/** Application baud rate from the GBL metadata tag (plain JSON, key "baudrate"), or null. */
+export function gblBaudrate(gbl: Uint8Array): number | null {
+  if (gbl.length < 16) return null;
+  const v = new DataView(gbl.buffer, gbl.byteOffset, gbl.byteLength);
+  if (v.getUint32(0, true) !== GBL_HEADER_TAG) return null;
+  let off = 0;
+  while (off + 8 <= gbl.length) {
+    const id = v.getUint32(off, true);
+    const len = v.getUint32(off + 4, true);
+    if (id === GBL_END_TAG || len > gbl.length - off - 8) return null;
+    if (id === GBL_METADATA_TAG) {
+      try {
+        const text = new TextDecoder().decode(gbl.subarray(off + 8, off + 8 + len));
+        const baud: unknown = JSON.parse(text.replace(/\0+$/, ""))?.baudrate;
+        return typeof baud === "number" && SL_STANDARD_BAUDS.has(baud) ? baud : null;
+      } catch {
+        return null; // metadata is free-form, not necessarily JSON
+      }
+    }
+    off += 8 + len;
+  }
+  return null;
+}
+
+/** Application baud rate of an image: GBL metadata, else the file name (`..._460800_hw_flow.gbl`), else null. */
+export function slImageBaudrate(gbl: Uint8Array, fileName: string): number | null {
+  const fromGbl = gblBaudrate(gbl);
+  if (fromGbl) return fromGbl;
+  for (const m of fileName.matchAll(/_(\d{5,6})(?=_)/g)) {
+    if (SL_STANDARD_BAUDS.has(Number(m[1]))) return Number(m[1]);
+  }
+  return null;
+}
+
+/** Preferred rates first, then the usual application rates, without duplicates. */
+export function slBaudCandidates(...preferred: number[]): number[] {
+  return Array.from(new Set([...preferred, 115200, 460800, 230400]));
+}
+
 export function gblFlashMap(gbl: Uint8Array): SlFlashMap | null {
   const addr = gblFlashStartAddress(gbl);
   if (addr === null) return null;
@@ -128,5 +171,71 @@ export async function resyncBootloaderMenu(
     }
   }
   if (rtsHeld && deps.releaseLines) await deps.releaseLines();
+  throw new Error("Timeout waiting for bootloader version");
+}
+
+export interface SlEntryDeps {
+  setBaud: (baud: number) => Promise<void>;
+  /** Looks for the bootloader menu at the current baud rate, rejects when it does not answer. */
+  query: () => Promise<string>;
+  /** Pin sequences to try in order. */
+  pinEntries: Array<() => Promise<void>>;
+  /** Restores the invert/gate settings changed by pinEntries. */
+  restorePins: () => void;
+  /** Sends EZSP launchStandaloneBootloader at the current baud rate. Omit when RTS is not driven directly. */
+  ezspLaunch?: () => Promise<void>;
+  /** Lines back to idle after a failed EZSP entry. */
+  ezspAbort?: () => Promise<void>;
+  /** Application baud rates for ezspLaunch, the selected one first. */
+  appBauds: number[];
+  log: (msg: string) => void;
+}
+
+/**
+ * Brings the chip to the Gecko Bootloader menu: already there -> pin sequences -> EZSP command at each application
+ * baud rate. Leaves the port at 115200 on success and at the selected baud rate on failure. The invert/gate settings
+ * survive only when a pin sequence worked with them. Returns the index of that sequence, or null.
+ */
+export async function enterSilabsBootloader(deps: SlEntryDeps): Promise<{ pinEntry: number | null }> {
+  const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+  const menuAnswers = () =>
+    deps.query().then(
+      () => true,
+      () => false,
+    );
+
+  await deps.setBaud(115200);
+  if (await menuAnswers()) {
+    deps.log("Bootloader menu already answering, skipping entry");
+    return { pinEntry: null };
+  }
+  for (let i = 0; i < deps.pinEntries.length; i++) {
+    try {
+      await deps.pinEntries[i]();
+    } catch (e) {
+      deps.log(`Pin bootloader entry failed: ${errorText(e)}`);
+      continue;
+    }
+    if (await menuAnswers()) return { pinEntry: i };
+    deps.log(`Bootloader menu silent after pin entry ${i + 1}/${deps.pinEntries.length}`);
+  }
+  deps.restorePins();
+
+  if (deps.ezspLaunch) {
+    for (const baud of deps.appBauds) {
+      deps.log(`Trying EZSP launchStandaloneBootloader at ${baud} baud`);
+      try {
+        await deps.setBaud(baud);
+        await deps.ezspLaunch();
+        await deps.setBaud(115200);
+        await deps.query();
+        return { pinEntry: null };
+      } catch (e) {
+        deps.log(`EZSP bootloader entry at ${baud} failed: ${errorText(e)}`);
+      }
+    }
+    await deps.ezspAbort?.();
+  }
+  await deps.setBaud(deps.appBauds[0]);
   throw new Error("Timeout waiting for bootloader version");
 }

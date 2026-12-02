@@ -1,6 +1,12 @@
 // Imports
 
-import { slChipFromProbe, checkGblMatchesChip } from "./tools/sl-bootloader";
+import {
+  slChipFromProbe,
+  checkGblMatchesChip,
+  enterSilabsBootloader,
+  slBaudCandidates,
+  slImageBaudrate,
+} from "./tools/sl-bootloader";
 import { ESPLoader, Transport } from "esptool-js";
 
 import { SerialPort as SerialWrap } from "./transport/serial";
@@ -181,6 +187,7 @@ let firmwareLoadId = 0;
 let m33Segments: M33Segment[] | null = null;
 let tiDeviceInfo: TiDeviceInfo | M33DeviceInfo | null = null;
 let sl_tools: SilabsTools | null = null;
+let loadedImageName = "";
 let slPacketListenerRemove: (() => void) | null = null;
 let ti_tools: TiTools | null = null;
 let detectedTiChipFamily: TiChipFamily | null = null;
@@ -419,7 +426,7 @@ netFwSelect?.addEventListener("change", async () => {
     const bytes = await fetchFirmwareBytes(link);
     if (loadId !== firmwareLoadId || selectedFamily !== getSelectedFamily())
       return;
-    loadFirmwareImage(bytes, "network");
+    loadFirmwareImage(bytes, "network", link);
     updateOptionsStateForFile(true);
   } catch (e: any) {
     if (loadId !== firmwareLoadId) return;
@@ -462,7 +469,12 @@ localFile.addEventListener("change", async () => {
   }
 });
 
-function loadFirmwareImage(bytes: Uint8Array, source: string): void {
+function loadFirmwareImage(
+  bytes: Uint8Array,
+  source: string,
+  fileName: string = source,
+): void {
+  loadedImageName = fileName;
   const family = getSelectedFamily();
   if (
     family === "ti" &&
@@ -624,21 +636,7 @@ getVersionBtn?.addEventListener("click", async () => {
     }
     if (family === "sl") {
       if (!sl_tools) throw "SilabsTools not initialized"; //sl_tools = new SilabsTools(getActiveLink());
-      const result = await sl_tools.probe(
-        "auto",
-        findBaudToggle?.checked
-          ? "auto"
-          : bitrateInput
-            ? Number(bitrateInput.value) || 115200
-            : 115200,
-        true,
-        implyGateToggle?.checked ?? true,
-      );
-      if (firmwareVersionEl) firmwareVersionEl.value = result.version;
-      if (chipModelEl) chipModelEl.value = slChipFromProbe(result);
-      await refreshNetworkFirmwareList(chipModelEl?.value || "").catch((e) =>
-        log("Network FW list fetch failed: " + (e?.message || String(e))),
-      );
+      await probeSilabs();
     }
   });
 });
@@ -840,6 +838,7 @@ btnSilabsSniffStart?.addEventListener("click", async () => {
   btnSilabsSniffStart!.disabled = true;
   try {
     const channel = Number(silabsChannel?.value ?? 11);
+    await sl_tools.ensureApplication();
     slPacketListenerRemove?.();
     slPacketListenerRemove = sl_tools.addEzspEventListener((event) => {
       if (event.type === "packet") {
@@ -1191,7 +1190,8 @@ startFlashBtn.addEventListener("click", async () => {
         }
         log("Flashing finished. Restarting device...");
         try {
-          await performReset();
+          if (family === "sl") await startSlApplication();
+          else await performReset();
           log("Restart done");
         } catch (e: any) {
           log("Restart error: " + (e?.message || String(e)));
@@ -1219,26 +1219,13 @@ startFlashBtn.addEventListener("click", async () => {
           await sleep(1000);
 
           if (!sl_tools) throw "SilabsTools not initialized"; //sl_tools = new SilabsTools(getActiveLink());
-          const result = await sl_tools.probe(
-            "auto",
-            findBaudToggle?.checked
-              ? "auto"
-              : bitrateInput
-                ? Number(bitrateInput.value) || 115200
-                : 115200,
-            true,
-            implyGateToggle?.checked ?? true,
+          const result = await probeSilabs(
+            hexImage ? slImageBaudrate(hexImage.data, loadedImageName) : null,
           );
-          if (firmwareVersionEl) firmwareVersionEl.value = result.version;
           if (result.bootloaderOnly)
             log(
               "Upload was accepted but no application started: the image is probably built for a different EFR32 series",
             );
-          if (chipModelEl) chipModelEl.value = slChipFromProbe(result);
-          await refreshNetworkFirmwareList(chipModelEl?.value || "").catch(
-            (e) =>
-              log("Network FW list fetch failed: " + (e?.message || String(e))),
-          );
         }
         if (family === "ti") {
           // use local wrapper to log and update UI
@@ -2172,11 +2159,92 @@ async function performReset(): Promise<void> {
   return;
 }
 
-// Read chip information in BSL mode (no mode changes)
+/** Brings a Silabs chip to the bootloader menu at 115200 baud (shared by chip info and flashing). */
+async function enterSlBootloader(tryAllPinModes: boolean): Promise<void> {
+  const tools = sl_tools;
+  if (!tools) throw new Error("SilabsTools not initialized");
+  const invert = invertLevel?.checked ?? false;
+  const gate = implyGateToggle?.checked ?? false;
+  const setPinMode = (inv: boolean, imply: boolean) => {
+    if (invertLevel) invertLevel.checked = inv;
+    if (implyGateToggle) implyGateToggle.checked = imply;
+  };
+  const pinModes: Array<[boolean, boolean]> = tryAllPinModes
+    ? [
+        [invert, gate],
+        [!invert, gate],
+        [invert, !gate],
+        [!invert, !gate],
+      ]
+    : [[invert, gate]];
+  const { pinEntry } = await enterSilabsBootloader({
+    setBaud: (baud) => changeBaud(baud),
+    query: () => tools.resyncBootloader({ attempts: 2, timeoutMs: 1500 }),
+    pinEntries: pinModes.map(([inv, imply], i) => async () => {
+      setPinMode(inv, imply);
+      if (i > 0)
+        log(`Retrying with invertLevel=${inv}, implyGate=${imply}`);
+      await enterBsl();
+    }),
+    restorePins: () => setPinMode(invert, gate),
+    // Boards where the pins do not reach the bootloader (RTS may be flow-control CTS)
+    ezspLaunch:
+      activeConnection === "serial"
+        ? () => tools.launchBootloaderViaEzsp()
+        : undefined,
+    ezspAbort: async () => {
+      setRtsHold(false);
+      await releaseLines().catch(() => {});
+    },
+    appBauds: slBaudCandidates(parseInt(bitrateInput.value, 10) || 115200),
+    log,
+  });
+  if (pinEntry) saveCtrlSettings(); // a toggled pin mode worked
+}
+
+/** Starts the application after an upload: bootloader menu "run", pin reset only as a fallback. */
+async function startSlApplication(): Promise<void> {
+  if (!sl_tools) throw new Error("SilabsTools not initialized");
+  try {
+    await sl_tools.runApplication();
+  } catch (e: any) {
+    log(
+      `Bootloader "run" failed (${e?.message || String(e)}), using a pin reset`,
+    );
+    await performReset();
+  }
+}
+
+/** Detects the running Silabs firmware and shows it. imageBaud: application rate of the image just flashed. */
+async function probeSilabs(imageBaud: number | null = null) {
+  if (!sl_tools) throw new Error("SilabsTools not initialized");
+  const selected = parseInt(bitrateInput.value, 10) || 115200;
+  const result = await sl_tools.probe(
+    "auto",
+    findBaudToggle?.checked ? "auto" : (imageBaud ?? selected),
+    true,
+    implyGateToggle?.checked ?? true,
+    slBaudCandidates(...(imageBaud ? [imageBaud] : []), selected),
+  );
+  if (!result.bootloaderOnly && result.baudrate !== selected) {
+    log(`Application baud rate is ${result.baudrate}, selector updated`);
+    bitrateInput.value = String(result.baudrate);
+    saveCtrlSettings();
+  }
+  if (firmwareVersionEl) firmwareVersionEl.value = result.version;
+  if (chipModelEl) chipModelEl.value = slChipFromProbe(result);
+  await refreshNetworkFirmwareList(chipModelEl?.value || "").catch((e) =>
+    log("Network FW list fetch failed: " + (e?.message || String(e))),
+  );
+  return result;
+}
+
+// Read chip information in BSL mode (Silabs: enters the bootloader first when needed)
 // showBusy controls whether to toggle the global device spinner inside this function.
 // For the initial connect flow, we manage the spinner at a higher level and pass false here.
 async function readChipInfo(
   showBusy: boolean = true,
+  tryAllPinModes: boolean = false,
 ): Promise<TiChipFamily | null> {
   let detectedFamily: TiChipFamily | null = null;
   detectedTiChipFamily = null;
@@ -2206,8 +2274,7 @@ async function readChipInfo(
       detectedFamily = null;
       // Silabs stub path for now
       if (!sl_tools) throw "SilabsTools not initialized"; //sl_tools = new SilabsTools(getActiveLink());
-      // Silabs bootloader requires 115200 baud
-      await changeBaud(115200);
+      await enterSlBootloader(tryAllPinModes);
       const info = await sl_tools.getChipInfo();
       if (chipModelEl) chipModelEl.value = info.chipName;
       if (bootloaderVersionEl)
@@ -2518,7 +2585,17 @@ async function runConnectSequence(): Promise<void> {
 
     let chipReadSuccess = false;
 
-    for (let i = 0; i < combinations.length; i++) {
+    if (family === "sl") {
+      setRtsHold(false); // may be left over from a previous connection
+      try {
+        await readChipInfo(false, !bootloaderOnly);
+        chipReadSuccess = true;
+      } catch {
+        // already logged by readChipInfo
+      }
+    }
+
+    for (let i = 0; family !== "sl" && i < combinations.length; i++) {
       const combo = combinations[i];
 
       // Apply settings for this attempt
@@ -2549,26 +2626,6 @@ async function runConnectSequence(): Promise<void> {
           `BSL/chip read error (attempt ${i + 1}/${combinations.length}): ${e?.message || String(e)}`,
         );
         // Continue to next combination
-      }
-    }
-
-    if (
-      !chipReadSuccess &&
-      family === "sl" &&
-      !bootloaderOnly &&
-      activeConnection === "serial" &&
-      sl_tools
-    ) {
-      // Pin sequences did not reach the bootloader: RTS may be flow-control CTS and the board may need the EZSP command
-      try {
-        log("Trying EZSP launchStandaloneBootloader with RTS held asserted");
-        await sl_tools.launchBootloaderViaEzsp();
-        await readChipInfo(false);
-        chipReadSuccess = true;
-      } catch (e: any) {
-        log(`EZSP bootloader entry failed: ${e?.message || String(e)}`);
-        setRtsHold(false);
-        await releaseLines().catch(() => {});
       }
     }
 
@@ -2631,21 +2688,7 @@ async function runConnectSequence(): Promise<void> {
     } else if (family === "sl") {
       try {
         if (!sl_tools) throw "SilabsTools not initialized";
-        const result = await sl_tools.probe(
-          "auto",
-          findBaudToggle?.checked
-            ? "auto"
-            : bitrateInput
-              ? Number(bitrateInput.value) || 115200
-              : 115200,
-          true,
-          implyGateToggle?.checked ?? true,
-        );
-        if (firmwareVersionEl) firmwareVersionEl.value = result.version;
-        if (chipModelEl) chipModelEl.value = slChipFromProbe(result);
-        await refreshNetworkFirmwareList(chipModelEl?.value || "").catch((e) =>
-          log("Network FW list fetch failed: " + (e?.message || String(e))),
-        );
+        await probeSilabs();
       } catch (e: any) {
         log("Silabs probe failed: " + (e?.message || String(e)));
       }
@@ -2699,10 +2742,6 @@ async function flash(detectedTiFamily?: TiChipFamily | null) {
   if (family === "ti" && !isBootloaderOnlyMode()) {
     await tryHighBaud();
   }
-  if (family === "sl") {
-    // SL bootloader needs 115200 for flashing
-    await changeBaud(115200);
-  }
   // BSL packet length is 1 byte; with header+cmd, safe payload per packet is <= 248 bytes
   const userChunk = 248;
   const chunkSize = Math.max(16, Math.min(248, userChunk));
@@ -2710,19 +2749,10 @@ async function flash(detectedTiFamily?: TiChipFamily | null) {
   let data = hexImage.data;
 
   // Ensure BSL mode before flashing/verifying depending on transport.
-  // Silabs: when the bootloader menu already answers (just detected), do not toggle the lines again: a second
-  // entry sequence ends with the lines released and some boards then stay silent (xyzroe/XZG-MT#116).
-  let alreadyInBootloader = false;
-  if (family === "sl" && sl_tools) {
-    try {
-      await sl_tools.resyncBootloader({ attempts: 2, timeoutMs: 1000 });
-      alreadyInBootloader = true;
-      log("Bootloader menu already answering, skipping re-entry");
-    } catch {
-      // not in the bootloader (application running): enter it below
-    }
-  }
-  if (!alreadyInBootloader) {
+  // Silabs: the lines are not toggled when the menu already answers, some boards then stay silent (xyzroe/XZG-MT#116).
+  if (family === "sl") {
+    await enterSlBootloader(false);
+  } else {
     try {
       await enterBsl();
       await sleep(500);
@@ -3196,6 +3226,14 @@ export async function changeBaud(
     log("Failed to switch baud: " + (e?.message || String(e)));
     throw e;
   }
+}
+
+/** Direct serial only: the driver handles RTS/CTS until the next changeBaud(). */
+export async function openHardwareFlow(baud: number): Promise<void> {
+  if (activeConnection !== "serial" || !serial)
+    throw new Error("No serial connection");
+  await serial.reopenWithBaudrate(baud, "hardware");
+  log(`Serial: reopened at ${baud} with hardware flow control`);
 }
 
 async function changeBaudOverTcp(baud: number): Promise<void> {
