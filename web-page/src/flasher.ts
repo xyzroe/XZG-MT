@@ -559,7 +559,9 @@ btnNvErase?.addEventListener("click", async () => {
 
 enterBslBtn?.addEventListener("click", async () => {
   await withButtonStatus(enterBslBtn!, async () => {
-    await enterBsl();
+    // Trying the other invert/gate combinations is only done on request
+    if (getSelectedFamily() === "sl") await enterSlBootloader(true);
+    else await enterBsl();
   });
 });
 
@@ -2045,11 +2047,6 @@ async function enterBsl(): Promise<void> {
     return;
   }
 
-  if (getSelectedFamily() === "sl" && currentSlBoard() === "no-pins") {
-    await enterSlBootloader(false);
-    return;
-  }
-
   const bslTpl = (bslUrlInput?.value || "").trim();
   if (activeConnection === "serial") {
     log(
@@ -2268,7 +2265,6 @@ async function probeSilabs(imageBaud: number | null = null) {
 // For the initial connect flow, we manage the spinner at a higher level and pass false here.
 async function readChipInfo(
   showBusy: boolean = true,
-  tryAllPinModes: boolean = false,
 ): Promise<TiChipFamily | null> {
   let detectedFamily: TiChipFamily | null = null;
   detectedTiChipFamily = null;
@@ -2298,7 +2294,7 @@ async function readChipInfo(
       detectedFamily = null;
       // Silabs stub path for now
       if (!sl_tools) throw "SilabsTools not initialized"; //sl_tools = new SilabsTools(getActiveLink());
-      await enterSlBootloader(tryAllPinModes);
+      await enterSlBootloader(false);
       const info = await sl_tools.getChipInfo();
       if (chipModelEl) chipModelEl.value = info.chipName;
       if (bootloaderVersionEl)
@@ -2611,10 +2607,12 @@ async function runConnectSequence(): Promise<void> {
 
     if (family === "sl") {
       try {
-        await readChipInfo(false, !bootloaderOnly);
+        await readChipInfo(false);
         chipReadSuccess = true;
       } catch {
-        // already logged by readChipInfo
+        log(
+          'The bootloader did not answer. SMLIGHT SLZB-07: enable the SLZB-07 option and reconnect. Other boards: check "Imply gate" and "Invert levels", or press "Enter BSL" to try all combinations.',
+        );
       }
     }
 
@@ -2801,11 +2799,6 @@ async function flash(detectedTiFamily?: TiChipFamily | null) {
 
       log("Silabs flash complete!");
       fwProgress(100, "Done");
-      //wait 10 seconds, showing progress
-      for (let i = 0; i <= 10; i++) {
-        fwProgress(10 * (10 - i), `Resetting in ${10 - i}...`);
-        await sleep(1000);
-      }
     } catch (error: any) {
       log("Silabs flash error: " + (error?.message || String(error)));
       throw error;
@@ -3249,14 +3242,6 @@ export async function changeBaud(
     log("Failed to switch baud: " + (e?.message || String(e)));
     throw e;
   }
-}
-
-/** Direct serial only: the driver handles RTS/CTS until the next changeBaud(). */
-export async function openHardwareFlow(baud: number): Promise<void> {
-  if (activeConnection !== "serial" || !serial)
-    throw new Error("No serial connection");
-  await serial.reopenWithBaudrate(baud, "hardware");
-  log(`Serial: reopened at ${baud} with hardware flow control`);
 }
 
 async function changeBaudOverTcp(baud: number): Promise<void> {

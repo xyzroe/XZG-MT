@@ -12,6 +12,7 @@ import {
   gblBaudrate,
   slImageBaudrate,
   slBaudCandidates,
+  slProbePairs,
   enterSilabsBootloader,
 } from "./sl-bootloader";
 
@@ -134,6 +135,20 @@ test("GBL metadata baud rate, then the file name, then nothing", () => {
   assert.equal(slImageBaudrate(gbl(0x4000), "ncp_202401_230400_x.gbl"), 230400);
   assert.equal(slImageBaudrate(gbl(0x4000), "ncp_202401_.gbl"), null);
   assert.deepEqual(slBaudCandidates(460800, 115200), [460800, 115200, 230400]);
+});
+
+test("probe pairs: universal-silabs-flasher list, selected rate first, only that rate on a remote bridge", () => {
+  const show = (p: Array<[string, number]>) => p.map(([t, b]) => `${t}@${b}`).join(" ");
+  assert.equal(
+    show(slProbePairs("auto", null)),
+    "ezsp@115200 ezsp@460800 spinel@460800 cpc@460800 cpc@115200 cpc@230400 router@115200",
+  );
+  assert.equal(
+    show(slProbePairs("auto", 460800)),
+    "ezsp@460800 spinel@460800 cpc@460800 ezsp@115200 cpc@115200 cpc@230400 router@115200 router@460800",
+  );
+  assert.equal(show(slProbePairs("ezsp", 57600, [115200, 230400])), "ezsp@57600 ezsp@115200 ezsp@460800 ezsp@230400");
+  assert.equal(show(slProbePairs("auto", 115200, [460800], true)), "ezsp@115200 spinel@115200 cpc@115200 router@115200");
 });
 
 // --- enterSilabsBootloader ---

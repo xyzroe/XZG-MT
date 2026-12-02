@@ -97,6 +97,46 @@ export function slBaudCandidates(...preferred: number[]): number[] {
   return Array.from(new Set([...preferred, 115200, 460800, 230400]));
 }
 
+export type SlAppType = "ezsp" | "spinel" | "cpc" | "router";
+
+// Application probes of universal-silabs-flasher (const.py DEFAULT_PROBE_METHODS); the bootloader is checked before
+const SL_PROBE_PAIRS: ReadonlyArray<readonly [SlAppType, number]> = [
+  ["ezsp", 115200],
+  ["ezsp", 460800],
+  ["spinel", 460800],
+  ["cpc", 460800],
+  ["cpc", 115200],
+  ["cpc", 230400],
+  ["router", 115200],
+];
+
+/**
+ * (type, baud) pairs to probe, in order. Pairs at the preferred rate come first; the preferred rate for the other types
+ * and EZSP at the extra rates are added at the end. preferredOnly: every type at that single rate.
+ */
+export function slProbePairs(
+  type: SlAppType | "auto",
+  preferred: number | null,
+  ezspBauds: number[] = [],
+  preferredOnly = false,
+): Array<[SlAppType, number]> {
+  const types: SlAppType[] = type === "auto" ? ["ezsp", "spinel", "cpc", "router"] : [type];
+  const atPreferred = types.map((t): [SlAppType, number] => [t, preferred ?? 0]);
+  if (preferred !== null && preferredOnly) return atPreferred;
+  const usual = SL_PROBE_PAIRS.filter(([t]) => types.includes(t)).map(([t, b]): [SlAppType, number] => [t, b]);
+  const all = [...usual.filter(([, b]) => b === preferred), ...usual.filter(([, b]) => b !== preferred)];
+  const add = (t: SlAppType, b: number) => {
+    if (!all.some(([t2, b2]) => t2 === t && b2 === b)) all.push([t, b]);
+  };
+  if (preferred !== null) {
+    // An NCP at an unusual selected rate is the likeliest of the added pairs
+    if (types.includes("ezsp") && !all.some(([t, b]) => t === "ezsp" && b === preferred)) all.unshift(["ezsp", preferred]);
+    for (const [t, b] of atPreferred) add(t, b);
+  }
+  if (types.includes("ezsp")) for (const b of ezspBauds) add("ezsp", b);
+  return all;
+}
+
 export function gblFlashMap(gbl: Uint8Array): SlFlashMap | null {
   const addr = gblFlashStartAddress(gbl);
   if (addr === null) return null;
