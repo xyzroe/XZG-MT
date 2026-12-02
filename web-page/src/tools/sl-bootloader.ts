@@ -97,6 +97,46 @@ export function slBaudCandidates(...preferred: number[]): number[] {
   return Array.from(new Set([...preferred, 115200, 460800, 230400]));
 }
 
+export type SlAppType = "ezsp" | "spinel" | "cpc" | "router";
+
+// Application probes of universal-silabs-flasher (const.py DEFAULT_PROBE_METHODS); the bootloader is checked before
+const SL_PROBE_PAIRS: ReadonlyArray<readonly [SlAppType, number]> = [
+  ["ezsp", 115200],
+  ["ezsp", 460800],
+  ["spinel", 460800],
+  ["cpc", 460800],
+  ["cpc", 115200],
+  ["cpc", 230400],
+  ["router", 115200],
+];
+
+/**
+ * (type, baud) pairs to probe, in order. Pairs at the preferred rate come first; the preferred rate for the other types
+ * and EZSP at the extra rates are added at the end. preferredOnly: every type at that single rate.
+ */
+export function slProbePairs(
+  type: SlAppType | "auto",
+  preferred: number | null,
+  ezspBauds: number[] = [],
+  preferredOnly = false,
+): Array<[SlAppType, number]> {
+  const types: SlAppType[] = type === "auto" ? ["ezsp", "spinel", "cpc", "router"] : [type];
+  const atPreferred = types.map((t): [SlAppType, number] => [t, preferred ?? 0]);
+  if (preferred !== null && preferredOnly) return atPreferred;
+  const usual = SL_PROBE_PAIRS.filter(([t]) => types.includes(t)).map(([t, b]): [SlAppType, number] => [t, b]);
+  const all = [...usual.filter(([, b]) => b === preferred), ...usual.filter(([, b]) => b !== preferred)];
+  const add = (t: SlAppType, b: number) => {
+    if (!all.some(([t2, b2]) => t2 === t && b2 === b)) all.push([t, b]);
+  };
+  if (preferred !== null) {
+    // An NCP at an unusual selected rate is the likeliest of the added pairs
+    if (types.includes("ezsp") && !all.some(([t, b]) => t === "ezsp" && b === preferred)) all.unshift(["ezsp", preferred]);
+    for (const [t, b] of atPreferred) add(t, b);
+  }
+  if (types.includes("ezsp")) for (const b of ezspBauds) add("ezsp", b);
+  return all;
+}
+
 export function gblFlashMap(gbl: Uint8Array): SlFlashMap | null {
   const addr = gblFlashStartAddress(gbl);
   if (addr === null) return null;
@@ -131,47 +171,28 @@ export function checkGblMatchesChip(gbl: Uint8Array, chip: string): string | nul
 export interface BlResyncDeps {
   /** Sends "\n3\n" and resolves with the bootloader version once the menu answers, rejects on timeout. */
   query: (timeoutMs: number) => Promise<string>;
-  /** Asserts RTS only (DTR released). Omit when the control lines are not driven directly (remote pin mode). */
-  holdRts?: () => Promise<void>;
-  /** Back to the idle line state used by the reset/entry sequences. */
-  releaseLines?: () => Promise<void>;
   sleep: (ms: number) => Promise<void>;
   log: (msg: string) => void;
 }
 
 /**
- * Makes sure the Gecko Bootloader menu answers before an upload. A single short query is not enough:
- * boards with a USB bridge that uses RTS as hardware-flow CTS (SLZB-07MG24, xyzroe/XZG-MT#116) stay silent while
- * RTS is released, which every reset/entry sequence ends with. So after a miss we retry, assert RTS once and retry
- * again; lines are released again when the menu never shows. Throws "Timeout waiting for bootloader version".
+ * Makes sure the Gecko Bootloader menu answers before an upload; a single short query is not enough.
+ * The control lines are not touched. Throws "Timeout waiting for bootloader version".
  */
 export async function resyncBootloaderMenu(
   deps: BlResyncDeps,
   opts: { attempts?: number; timeoutMs?: number } = {},
 ): Promise<string> {
   const attempts = Math.max(1, opts.attempts ?? 3);
-  const timeoutMs = opts.timeoutMs ?? 1500;
-  let rtsHeld = false;
-  for (let i = 0; i < attempts; i++) {
-    // Second attempt: no answer in the idle line state -> try with RTS asserted (flow-control CTS)
-    if (i === 1 && deps.holdRts) {
-      deps.log("Bootloader menu silent, retrying with RTS asserted");
-      await deps.holdRts();
-      rtsHeld = true;
-      await deps.sleep(200);
-    } else if (i === 2 && rtsHeld && deps.releaseLines) {
-      await deps.releaseLines();
-      rtsHeld = false;
-      await deps.sleep(200);
-    }
+  for (let i = 1; ; i++) {
     try {
-      return await deps.query(timeoutMs);
-    } catch {
-      // try the next variant
+      return await deps.query(opts.timeoutMs ?? 1500);
+    } catch (e) {
+      if (i >= attempts) throw e;
+      deps.log("Bootloader menu silent, retrying");
+      await deps.sleep(200);
     }
   }
-  if (rtsHeld && deps.releaseLines) await deps.releaseLines();
-  throw new Error("Timeout waiting for bootloader version");
 }
 
 export interface SlEntryDeps {
@@ -184,8 +205,6 @@ export interface SlEntryDeps {
   restorePins: () => void;
   /** Sends EZSP launchStandaloneBootloader at the current baud rate. Omit when RTS is not driven directly. */
   ezspLaunch?: () => Promise<void>;
-  /** Lines back to idle after a failed EZSP entry. */
-  ezspAbort?: () => Promise<void>;
   /** Application baud rates for ezspLaunch, the selected one first. */
   appBauds: number[];
   log: (msg: string) => void;
@@ -234,7 +253,6 @@ export async function enterSilabsBootloader(deps: SlEntryDeps): Promise<{ pinEnt
         deps.log(`EZSP bootloader entry at ${baud} failed: ${errorText(e)}`);
       }
     }
-    await deps.ezspAbort?.();
   }
   await deps.setBaud(deps.appBauds[0]);
   throw new Error("Timeout waiting for bootloader version");

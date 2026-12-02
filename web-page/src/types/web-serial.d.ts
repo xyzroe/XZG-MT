@@ -1,7 +1,6 @@
 // Minimal Web Serial typings for TS
 interface SerialOptions {
   baudRate: number;
-  flowControl?: "none" | "hardware";
 }
 
 interface SerialPort {

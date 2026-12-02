@@ -2,6 +2,7 @@ import "./dom-stub";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { crc16 } from "../utils/crc";
+import { fcs16 } from "./spinel";
 import { SilabsTools, SlHost, NoBootableApplicationError } from "./sl";
 
 const MENU = "\r\nGecko Bootloader v3.02.01\r\n1. upload gbl\r\n2. run\r\n3. ebl info\r\nBL > ";
@@ -32,17 +33,22 @@ class FakeChip {
   appBaud = 115200;
   hasApp = true;
   ctsGated = false;
-  needsHardwareFlow = false;
+  app: "ezsp" | "cpc" | "spinel" | "router" = "ezsp";
   ignoreRst = 0;
   rstackReason = 0x0b;
 
   baud = 115200;
   rts = false;
-  hwFlow = false;
   rstCount = 0;
+  resets = 0;
   ashInBootloader = 0;
   blKeys = "";
   opened: string[] = [];
+  /** What follows the ACKed EOT; null: nothing. "split" sends the ACK and the status in separate chunks. */
+  uploadReply: string | null = "\r\nSerial upload complete\r\n\0";
+  uploadReplySplit = false;
+  startsXmodem = true;
+  private uploading = false;
   private held: Uint8Array[] = [];
   private listeners = new Set<(d: Uint8Array) => void>();
   private ackNum = 0;
@@ -54,29 +60,24 @@ class FakeChip {
     offData: (cb: (d: Uint8Array) => void) => void this.listeners.delete(cb),
   };
 
-  private rtsHold = false;
+  rtsHistory: boolean[] = [];
   host: SlHost = {
     changeBaud: async (b) => {
       this.baud = b;
-      this.hwFlow = false;
       this.setRts(false);
       this.opened.push(String(b));
     },
-    openHardwareFlow: async (b) => {
-      this.baud = b;
-      this.hwFlow = true;
-      this.opened.push(`${b}hw`);
+    makeReset: async (_gate, idle) => {
+      this.resets++;
+      this.setRts(idle);
     },
-    makeReset: async () => this.setRts(this.rtsHold),
-    holdRts: async () => this.setRts(true),
-    releaseLines: async () => this.setRts(false),
+    setIdleLines: async (asserted) => this.setRts(asserted),
     canDriveRts: () => true,
-    setRtsHold: (v) => void (this.rtsHold = v),
-    isRtsHold: () => this.rtsHold,
   };
 
   private setRts(v: boolean) {
     this.rts = v;
+    this.rtsHistory.push(v);
     if (v) for (const d of this.held.splice(0)) this.deliver(d);
   }
 
@@ -89,17 +90,49 @@ class FakeChip {
     setTimeout(() => this.listeners.forEach((cb) => cb(d)), 1);
   }
 
+  /** Non-EZSP applications: answer only to their own query, there is no automatic frame without a reset. */
+  private receiveOther(d: Uint8Array) {
+    const text = new TextDecoder().decode(d);
+    if (this.app === "router") {
+      if (text === "\r\n") this.send(new TextEncoder().encode("\r\n>"));
+      if (text === "version\r\n") this.send(new TextEncoder().encode("stack ver. [7.4.0]\r\n>"));
+    } else if (this.app === "cpc" && d[0] === 0x14) {
+      const payload = [0x06, d[8], 16, 0, 3, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0, 0];
+      this.send(Uint8Array.from([0x14, 0, payload.length, 0, 0xc4, 0, 0, ...payload]));
+    } else if (this.app === "spinel" && d[0] === 0x7e && (d[1] & 0xf0) === 0x80) {
+      const payload = [d[1], 0x06, 0x02, ...new TextEncoder().encode("OPENTHREAD/1.0; EFR32\0")];
+      const fcs = fcs16(Uint8Array.from(payload));
+      this.send(Uint8Array.from([0x7e, ...payload, fcs & 0xff, fcs >> 8, 0x7e]));
+    }
+  }
+
   private receive(d: Uint8Array) {
     if (this.mode === "bl") {
       if (this.baud !== 115200) return;
+      if (this.uploading) {
+        if (d[0] !== 0x04) return this.send(Uint8Array.of(0x06));
+        this.uploading = false;
+        const tail = new TextEncoder().encode(this.uploadReply === null ? "" : this.uploadReply + MENU);
+        if (this.uploadReplySplit) {
+          this.send(Uint8Array.of(0x06));
+          if (tail.length) this.send(tail);
+        } else this.send(Uint8Array.from([0x06, ...tail]));
+        return;
+      }
       if (d.includes(0x7e)) this.ashInBootloader++;
       const key = new TextDecoder().decode(d);
       this.blKeys += key;
-      if (key === "2" && this.hasApp) this.mode = "app";
-      else if (/[23]/.test(key)) this.send(new TextEncoder().encode(MENU));
+      if (key === "1") {
+        if (!this.startsXmodem) return;
+        this.uploading = true;
+        this.send(Uint8Array.of(0x43));
+      } else if (key === "2" && this.hasApp) this.mode = "app";
+      // As recorded from a real Gecko Bootloader: every input byte prints the menu again
+      else for (const c of key) if (/[\n23]/.test(c)) this.send(new TextEncoder().encode(MENU));
       return;
     }
-    if (this.baud !== this.appBaud || (this.needsHardwareFlow && !this.hwFlow)) return;
+    if (this.baud !== this.appBaud) return;
+    if (this.app !== "ezsp") return this.receiveOther(d);
     const flags = d.lastIndexOf(0x7e);
     if (flags < 0) return;
     const start = d.lastIndexOf(0x7e, flags - 1) + 1;
@@ -151,9 +184,9 @@ test("SilabsTools with a mock chip", concurrent, async (t) => {
 
   it("RST is sent again after a ready timeout", async () => {
     const { chip, tools } = setup({ ignoreRst: 2 });
-    await assert.rejects(tools.getApplicationVersion(false, false, 400), /EZSP reset/);
+    await assert.rejects(tools.getApplicationVersion(400), /EZSP reset/);
     assert.equal(chip.rstCount, 2); // initial + one repeat inside the window
-    const r = await tools.getApplicationVersion(false, false, 400);
+    const r = await tools.getApplicationVersion(400);
     assert.equal(chip.rstCount, 3);
     assert.equal(r.deviceModel, "TEST TEST");
   });
@@ -167,30 +200,36 @@ test("SilabsTools with a mock chip", concurrent, async (t) => {
 
   it("RSTACK with another reset reason is not a reply to our RST", async () => {
     const { chip, tools, logs } = setup({ rstackReason: 0x02 });
-    await assert.rejects(tools.getApplicationVersion(false, false, 300), /EZSP reset/);
+    await assert.rejects(tools.getApplicationVersion(300), /EZSP reset/);
     assert.ok(logs.some((l) => /ignoring RSTACK/.test(l)));
     chip.rstackReason = 0x0b;
-    await tools.getApplicationVersion(false, false, 300);
+    await tools.getApplicationVersion(300);
   });
 
   it("chip that transmits only while RTS is asserted, NCP at 460800 with the selector at 115200", async () => {
-    const { chip, tools } = setup({ ctsGated: true, appBaud: 460800 });
-    chip.host.setRtsHold(true);
-    const r = await tools.probe("ezsp", 115200, true, false);
+    const { tools } = setup({ ctsGated: true, appBaud: 460800 });
+    const r = await tools.probe("ezsp", 115200, true, true);
     assert.equal(r.baudrate, 460800);
     assert.equal(r.firmwareType, "ezsp");
   });
 
-  it("RTS pass finds a CTS-gated NCP without a previous RTS hold", async () => {
+  it("gated board: a CTS-gated NCP is found in the fixed idle state (DTR+RTS asserted)", async () => {
     const { chip, tools } = setup({ ctsGated: true });
-    const r = await tools.probe("ezsp", 115200, true, false);
+    const r = await tools.probe("ezsp", 115200, true, true);
     assert.equal(r.baudrate, 115200);
     assert.equal(chip.rts, true);
   });
 
+  it("directly wired board: RTS (its RESET) is never left asserted", async () => {
+    const { chip, tools } = setup({ appBaud: 460800 });
+    const r = await tools.probe("ezsp", 115200, true, false);
+    assert.equal(r.baudrate, 460800);
+    assert.ok(chip.rtsHistory.length > 0 && !chip.rtsHistory.includes(true));
+  });
+
   it("bootloader menu is left with a single `2`, no ASH byte reaches the bootloader", async () => {
     const { chip, tools } = setup({ mode: "bl", ctsGated: true, appBaud: 460800 });
-    const r = await tools.probe("auto", 115200, true, false);
+    const r = await tools.probe("auto", 115200, true, true);
     assert.equal(r.baudrate, 460800);
     assert.equal(chip.ashInBootloader, 0);
     assert.ok(chip.blKeys.endsWith("2"));
@@ -219,19 +258,84 @@ test("SilabsTools with a mock chip", concurrent, async (t) => {
     assert.equal(chip.ashInBootloader, 0);
   });
 
+  it("SLZB-07 preset: EZSP entry at the detected baud and menu `2`, never a pin reset", async () => {
+    const { chip, tools } = setup({ ctsGated: true, appBaud: 460800 });
+    tools.setBoard("no-pins");
+    const found = await tools.probe("auto", 115200, true, false);
+    assert.equal(found.baudrate, 460800);
+    await tools.setBaud(found.baudrate);
+    await tools.launchBootloaderViaEzsp();
+    await tools.setBaud(115200);
+    assert.equal(await tools.resyncBootloader(), "3.02.01");
+    await tools.runApplication();
+    assert.equal(chip.mode, "app");
+    assert.equal(chip.resets, 0);
+  });
+
   it("EZSP bootloader entry, then the menu answers although an EZSP client was used before", async () => {
     const { chip, tools } = setup({ ctsGated: true });
+    tools.setBoard("gated");
+    await tools.setBaud(115200);
     await tools.launchBootloaderViaEzsp();
     assert.equal(chip.mode, "bl");
     assert.equal(await tools.resyncBootloader(), "3.02.01");
   });
 
-  it("hardware flow control is the last resort and the port is reopened normally", async () => {
-    const { chip, tools } = setup({ needsHardwareFlow: true });
-    const r = await tools.probe("ezsp", 115200, true, false);
-    assert.equal(r.firmwareType, "ezsp");
-    assert.equal(chip.opened.findIndex((o) => o.endsWith("hw")), chip.opened.length - 2);
-    assert.equal(chip.opened.at(-1), "115200");
+  const apps = [
+    ["spinel", 460800, "OpenThread"],
+    ["spinel", 115200, "OpenThread"],
+    ["cpc", 460800, "4.4.1"],
+    ["cpc", 230400, "4.4.1"],
+    ["router", 115200, "7.4.0"],
+    ["ezsp", 230400, "Coordinator"],
+  ] as const;
+  for (const [app, appBaud, version] of apps) {
+    it(`probe finds ${app}@${appBaud} with the selector at 115200 and a single reset`, async () => {
+      const { chip, tools } = setup({ app, appBaud });
+      const r = await tools.probe("auto", 115200, true, false);
+      assert.equal(r.firmwareType, app);
+      assert.equal(r.baudrate, appBaud);
+      assert.ok(r.version.includes(version), r.version);
+      assert.equal(chip.resets, 1);
+    });
+  }
+
+  it("nothing but `2` is sent once the application was started", async () => {
+    const { chip, tools } = setup({ mode: "bl" });
+    let sent = 0;
+    const write = chip.link.write;
+    chip.link.write = async (d) => {
+      if (chip.mode === "app") sent++;
+      await write(d);
+    };
+    await tools.runApplication();
+    assert.equal(chip.mode, "app");
+    assert.equal(sent, 0);
+  });
+
+  for (const uploadReplySplit of [false, true]) {
+    it(`upload resolves on "complete" (status ${uploadReplySplit ? "after" : "with"} the ACK)`, async () => {
+      const { tools } = setup({ mode: "bl", uploadReplySplit });
+      await tools.flash(new Uint8Array(300));
+      await tools.runApplication();
+    });
+
+    it(`upload rejects on "aborted" (status ${uploadReplySplit ? "after" : "with"} the ACK)`, async () => {
+      const uploadReply = "\r\nSerial upload aborted\r\n\0\r\nfile error 0x\x0018\r\n";
+      const { tools } = setup({ mode: "bl", uploadReplySplit, uploadReply });
+      await assert.rejects(tools.flash(new Uint8Array(300)), /serial upload aborted/);
+      assert.equal(await tools.resyncBootloader(), "3.02.01"); // the menu is usable again
+    });
+  }
+
+  it("upload without a status is a failure, not a success", async () => {
+    const { tools } = setup({ mode: "bl", uploadReply: null });
+    await assert.rejects(tools.flash(new Uint8Array(300)), /upload status/);
+  });
+
+  it("upload that never starts rejects instead of hanging", async () => {
+    const { tools } = setup({ mode: "bl", startsXmodem: false });
+    await assert.rejects(tools.flash(new Uint8Array(300)), /did not start the XMODEM/);
   });
 
   await Promise.all(cases);

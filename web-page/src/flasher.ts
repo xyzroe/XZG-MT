@@ -45,8 +45,8 @@ import {
   ControlConfig,
   enterBootloader,
   makeReset,
-  setRtsHold,
-  releaseLines,
+  idlesAsserted,
+  slBoardType,
 } from "./utils/control";
 import { httpGetWithFallback, saveToFile } from "./utils/http";
 import { crc32 as computeCrc32 } from "./utils/crc";
@@ -134,6 +134,7 @@ import {
   flashWarning,
   autoBslToggle,
   implyGateToggle,
+  slNoPinsToggle,
   findBaudToggle,
   multiFilesContainer,
   updateUIForFamily,
@@ -558,7 +559,9 @@ btnNvErase?.addEventListener("click", async () => {
 
 enterBslBtn?.addEventListener("click", async () => {
   await withButtonStatus(enterBslBtn!, async () => {
-    await enterBsl();
+    // Trying the other invert/gate combinations is only done on request
+    if (getSelectedFamily() === "sl") await enterSlBootloader(true);
+    else await enterBsl();
   });
 });
 
@@ -1796,6 +1799,9 @@ function loadCtrlSettings() {
     if (implyGateToggle && implyGateValue !== null)
       implyGateToggle.checked = implyGateValue === "1";
 
+    if (slNoPinsToggle)
+      slNoPinsToggle.checked = localStorage.getItem("slNoPins") === "1";
+
     const findBaudValue = localStorage.getItem("findBaud");
     if (findBaudToggle && findBaudValue !== null)
       findBaudToggle.checked = findBaudValue === "1";
@@ -1841,6 +1847,8 @@ export function saveCtrlSettings() {
       localStorage.setItem("invertLevel", invertLevel.checked ? "1" : "0");
     if (implyGateToggle)
       localStorage.setItem("implyGate", implyGateToggle.checked ? "1" : "0");
+    if (slNoPinsToggle)
+      localStorage.setItem("slNoPins", slNoPinsToggle.checked ? "1" : "0");
     if (findBaudToggle)
       localStorage.setItem("findBaud", findBaudToggle.checked ? "1" : "0");
     if (bitrateInput)
@@ -2077,7 +2085,10 @@ async function enterBsl(): Promise<void> {
   //   await ti_tools?.enterBootloader(implyGateToggle?.checked ?? false);
   // }
   if (family === "ti" || family === "sl") {
-    await enterBootloader(implyGateToggle?.checked ?? false);
+    await enterBootloader(
+      implyGateToggle?.checked ?? false,
+      family === "sl" && idlesAsserted(currentSlBoard()),
+    );
   }
 
   if (family === "esp") {
@@ -2095,6 +2106,9 @@ async function performReset(): Promise<void> {
     log("Already in BSL mode: application reset skipped");
     return;
   }
+
+  if (getSelectedFamily() === "sl" && currentSlBoard() === "no-pins")
+    throw new Error("this board has no reset pin that a browser can drive");
 
   //const auto = !!autoBslToggle?.checked; // same toggle governs whether to use sequences
   //const remotePinMode = !!pinModeSelect?.checked;
@@ -2135,7 +2149,10 @@ async function performReset(): Promise<void> {
   // } else if (family === "sl") {
   //   await sl_tools?.reset(implyGateToggle?.checked ?? false);
   if (family === "ti" || family === "sl") {
-    await makeReset(implyGateToggle?.checked ?? false);
+    await makeReset(
+      implyGateToggle?.checked ?? false,
+      family === "sl" && idlesAsserted(currentSlBoard()),
+    );
   } else if (family === "esp") {
     log("ESP: Resetting...");
     await (esploader as any).after("hard_reset");
@@ -2159,6 +2176,13 @@ async function performReset(): Promise<void> {
   return;
 }
 
+/** Wiring of the Silabs board according to the UI settings. */
+const currentSlBoard = () =>
+  slBoardType(
+    implyGateToggle?.checked ?? false,
+    slNoPinsToggle?.checked ?? false,
+  );
+
 /** Brings a Silabs chip to the bootloader menu at 115200 baud (shared by chip info and flashing). */
 async function enterSlBootloader(tryAllPinModes: boolean): Promise<void> {
   const tools = sl_tools;
@@ -2168,17 +2192,16 @@ async function enterSlBootloader(tryAllPinModes: boolean): Promise<void> {
   const setPinMode = (inv: boolean, imply: boolean) => {
     if (invertLevel) invertLevel.checked = inv;
     if (implyGateToggle) implyGateToggle.checked = imply;
+    tools.setBoard(currentSlBoard());
   };
-  const pinModes: Array<[boolean, boolean]> = tryAllPinModes
-    ? [
-        [invert, gate],
-        [!invert, gate],
-        [invert, !gate],
-        [!invert, !gate],
-      ]
-    : [[invert, gate]];
+  tools.setBoard(currentSlBoard());
+  const noPins = currentSlBoard() === "no-pins";
+  const pinModes: Array<[boolean, boolean]> = [];
+  if (!noPins) pinModes.push([invert, gate]);
+  if (!noPins && tryAllPinModes)
+    pinModes.push([!invert, gate], [invert, !gate], [!invert, !gate]);
   const { pinEntry } = await enterSilabsBootloader({
-    setBaud: (baud) => changeBaud(baud),
+    setBaud: (baud) => tools.setBaud(baud),
     query: () => tools.resyncBootloader({ attempts: 2, timeoutMs: 1500 }),
     pinEntries: pinModes.map(([inv, imply], i) => async () => {
       setPinMode(inv, imply);
@@ -2189,13 +2212,10 @@ async function enterSlBootloader(tryAllPinModes: boolean): Promise<void> {
     restorePins: () => setPinMode(invert, gate),
     // Boards where the pins do not reach the bootloader (RTS may be flow-control CTS)
     ezspLaunch:
-      activeConnection === "serial"
+      activeConnection === "serial" || noPins
         ? () => tools.launchBootloaderViaEzsp()
         : undefined,
-    ezspAbort: async () => {
-      setRtsHold(false);
-      await releaseLines().catch(() => {});
-    },
+    // probeSilabs() puts the detected application rate into the selector, so it is tried first
     appBauds: slBaudCandidates(parseInt(bitrateInput.value, 10) || 115200),
     log,
   });
@@ -2208,6 +2228,7 @@ async function startSlApplication(): Promise<void> {
   try {
     await sl_tools.runApplication();
   } catch (e: any) {
+    if (currentSlBoard() === "no-pins") throw e;
     log(
       `Bootloader "run" failed (${e?.message || String(e)}), using a pin reset`,
     );
@@ -2244,7 +2265,6 @@ async function probeSilabs(imageBaud: number | null = null) {
 // For the initial connect flow, we manage the spinner at a higher level and pass false here.
 async function readChipInfo(
   showBusy: boolean = true,
-  tryAllPinModes: boolean = false,
 ): Promise<TiChipFamily | null> {
   let detectedFamily: TiChipFamily | null = null;
   detectedTiChipFamily = null;
@@ -2274,7 +2294,7 @@ async function readChipInfo(
       detectedFamily = null;
       // Silabs stub path for now
       if (!sl_tools) throw "SilabsTools not initialized"; //sl_tools = new SilabsTools(getActiveLink());
-      await enterSlBootloader(tryAllPinModes);
+      await enterSlBootloader(false);
       const info = await sl_tools.getChipInfo();
       if (chipModelEl) chipModelEl.value = info.chipName;
       if (bootloaderVersionEl)
@@ -2586,12 +2606,13 @@ async function runConnectSequence(): Promise<void> {
     let chipReadSuccess = false;
 
     if (family === "sl") {
-      setRtsHold(false); // may be left over from a previous connection
       try {
-        await readChipInfo(false, !bootloaderOnly);
+        await readChipInfo(false);
         chipReadSuccess = true;
       } catch {
-        // already logged by readChipInfo
+        log(
+          'The bootloader did not answer. SMLIGHT SLZB-07: enable the SLZB-07 option and reconnect. Other boards: check "Imply gate" and "Invert levels", or press "Enter BSL" to try all combinations.',
+        );
       }
     }
 
@@ -2778,11 +2799,6 @@ async function flash(detectedTiFamily?: TiChipFamily | null) {
 
       log("Silabs flash complete!");
       fwProgress(100, "Done");
-      //wait 10 seconds, showing progress
-      for (let i = 0; i <= 10; i++) {
-        fwProgress(10 * (10 - i), `Resetting in ${10 - i}...`);
-        await sleep(1000);
-      }
     } catch (error: any) {
       log("Silabs flash error: " + (error?.message || String(error)));
       throw error;
@@ -3226,14 +3242,6 @@ export async function changeBaud(
     log("Failed to switch baud: " + (e?.message || String(e)));
     throw e;
   }
-}
-
-/** Direct serial only: the driver handles RTS/CTS until the next changeBaud(). */
-export async function openHardwareFlow(baud: number): Promise<void> {
-  if (activeConnection !== "serial" || !serial)
-    throw new Error("No serial connection");
-  await serial.reopenWithBaudrate(baud, "hardware");
-  log(`Serial: reopened at ${baud} with hardware flow control`);
 }
 
 async function changeBaudOverTcp(baud: number): Promise<void> {

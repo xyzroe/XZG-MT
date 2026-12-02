@@ -7,20 +7,20 @@ import {
   XModemPacketType,
   XMODEM_BLOCK_SIZE,
 } from "../utils/xmodem";
-import { changeBaud, openHardwareFlow } from "../flasher";
+import { changeBaud } from "../flasher";
 import { SpinelClient } from "./spinel";
 import {
   makeReset,
-  holdRtsAsserted,
-  releaseLines,
   canDriveRtsDirectly,
-  setRtsHold,
-  isRtsHold,
+  idlesAsserted,
+  setIdleLines,
+  slBoardType,
+  type SlBoard,
 } from "../utils/control";
 import {
-  parseBootloaderBanner,
   resyncBootloaderMenu,
-  slBaudCandidates,
+  slProbePairs,
+  type SlAppType,
   SL_CHIP_UNKNOWN,
 } from "./sl-bootloader";
 import { planEui64Repair } from "./sl-eui64";
@@ -171,25 +171,16 @@ function formatEui64(wire: Uint8Array): string {
 /** Port and control-line operations used by SilabsTools (replaceable in tests). */
 export interface SlHost {
   changeBaud: (baud: number) => Promise<void>;
-  makeReset: (implyGate: boolean) => Promise<void>;
-  holdRts: () => Promise<void>;
-  releaseLines: () => Promise<void>;
+  makeReset: (implyGate: boolean, idleAsserted: boolean) => Promise<void>;
+  setIdleLines: (asserted: boolean) => Promise<void>;
   canDriveRts: () => boolean;
-  setRtsHold: (hold: boolean) => void;
-  isRtsHold: () => boolean;
-  /** Reopens the port with hardware flow control; changeBaud() returns to the normal mode. */
-  openHardwareFlow: (baud: number) => Promise<void>;
 }
 
 const defaultHost: SlHost = {
   changeBaud: (baud) => changeBaud(baud),
-  makeReset: (implyGate) => makeReset(implyGate),
-  holdRts: () => holdRtsAsserted(),
-  releaseLines: () => releaseLines(),
+  makeReset: (implyGate, idleAsserted) => makeReset(implyGate, idleAsserted),
+  setIdleLines: (asserted) => setIdleLines(asserted),
   canDriveRts: () => canDriveRtsDirectly(),
-  setRtsHold: (hold) => setRtsHold(hold),
-  isRtsHold: () => isRtsHold(),
-  openHardwareFlow: (baud) => openHardwareFlow(baud),
 };
 
 /** The Gecko Bootloader menu came back after "2. run". */
@@ -203,6 +194,9 @@ export class NoBootableApplicationError extends Error {
 
 const BL_BAUD = 115200;
 const BL_QUERY_TIMEOUT = "Timeout waiting for bootloader version";
+const XMODEM_READY_TIMEOUT_MS = 5000; // `C` after menu option 1
+const UPLOAD_STATUS_TIMEOUT_MS = 5000; // "Serial upload complete" after the EOT was ACKed
+const MENU_AFTER_UPLOAD_MS = 1000; // the menu is printed right behind the status
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export type SlProbeResult = {
@@ -266,7 +260,6 @@ enum State {
   WAITING_XMODEM_READY = "waiting_xmodem_ready",
   XMODEM_UPLOADING = "xmodem_uploading",
   WAITING_UPLOAD_DONE = "waiting_upload_done",
-  UPLOAD_DONE = "upload_done",
 }
 
 export class SilabsTools {
@@ -274,13 +267,13 @@ export class SilabsTools {
   private buffer: Uint8Array = new Uint8Array(0);
   private state: State = State.WAITING_FOR_MENU;
   private version: string | null = null;
-  private uploadStatus: string | null = null;
   private ezspClient: EzspAshClient | null = null;
   private spinelClient: SpinelClient | null = null;
   private packetMonitorActive = false;
   /** The bootloader menu was the last thing that answered: ASH/Spinel bytes would act as menu commands. */
   private inBootloader = false;
   private appBaud = BL_BAUD;
+  private board: SlBoard = "direct";
 
   // XMODEM state
   private xmodemFirmware: Uint8Array | null = null;
@@ -348,6 +341,15 @@ export class SilabsTools {
     //   this.dataReceived(data);
     // });
     this.ensureListener();
+  }
+
+  /** Wiring of the connected board, see SlBoard. */
+  public setBoard(board: SlBoard): void {
+    this.board = board;
+  }
+
+  private async pinReset(implyGate: boolean): Promise<void> {
+    await this.host.makeReset(implyGate, idlesAsserted(this.board));
   }
 
   private ensureListener() {
@@ -428,7 +430,7 @@ export class SilabsTools {
           break;
         }
 
-        // console.log("XMODEM ready, starting transfer");
+        this.clearXmodemTimeout();
         this.buffer = new Uint8Array(0);
         this.state = State.XMODEM_UPLOADING;
         this.xmodemSendChunkOrEOT();
@@ -440,14 +442,9 @@ export class SilabsTools {
           break;
         }
 
-        this.uploadStatus = match[1];
-        // console.log(`Upload status: ${this.uploadStatus}`);
-
         this.buffer = new Uint8Array(0);
-        this.state = State.UPLOAD_DONE;
-
-        // Try to detect menu immediately after upload
         this.state = State.WAITING_FOR_MENU;
+        this.finishUpload(match[1]);
       } else if (currentState === State.IN_MENU) {
         // In menu state, ignore spurious data
         this.buffer = new Uint8Array(0);
@@ -481,35 +478,6 @@ export class SilabsTools {
   //   // This is typically done via hardware reset before connecting
   //   // The actual implementation is in flasher.ts with setLines()
   // }
-
-  /**
-   * Resets the chip at the bootloader baud rate and reports the Gecko Bootloader version if its menu
-   * appears (i.e. there is no bootable application). Returns null when the application started.
-   */
-  private async sniffBootloaderAfterReset(
-    implyGate: boolean,
-    windowMs = 1500,
-  ): Promise<string | null> {
-    await this.setBaud(BL_BAUD);
-    let text = "";
-    const handler = (d: Uint8Array) => {
-      text += Array.from(d, (b) => String.fromCharCode(b)).join("");
-      if (text.length > 4096) text = text.slice(-2048);
-    };
-    this.link.onData(handler);
-    try {
-      await this.host.makeReset(implyGate);
-      const end = Date.now() + windowMs;
-      while (Date.now() < end) {
-        await sleep(50);
-        const v = parseBootloaderBanner(text);
-        if (v) return v;
-      }
-      return null;
-    } finally {
-      this.link.offData?.(handler);
-    }
-  }
 
   public async getBootloaderVersion(
     timeoutMs: number = 2000,
@@ -560,31 +528,16 @@ export class SilabsTools {
   }
 
   /**
-   * Waits for the bootloader menu with retries (and an RTS-asserted retry on direct serial), see resyncBootloaderMenu.
-   * Cheap when the menu is already up, so it is also used to skip a needless bootloader re-entry before flashing.
+   * Waits for the bootloader menu with retries. Cheap when the menu is already up, so it is also used to skip a
+   * needless bootloader re-entry before flashing.
    */
   public async resyncBootloader(
-    opts: { attempts?: number; timeoutMs?: number; noRts?: boolean } = {},
+    opts: { attempts?: number; timeoutMs?: number } = {},
   ): Promise<string> {
-    // noRts: probing a chip of unknown state must not touch RTS (it is the RESET line on many boards)
-    const direct = this.host.canDriveRts() && !opts.noRts;
-    let rtsHeld = false;
     try {
-      const version = await resyncBootloaderMenu(
+      return await resyncBootloaderMenu(
         {
           query: (t) => this.getBootloaderVersion(t, true),
-          holdRts: direct
-            ? async () => {
-                await this.host.holdRts();
-                rtsHeld = true;
-              }
-            : undefined,
-          releaseLines: direct
-            ? async () => {
-                await this.host.releaseLines();
-                rtsHeld = false;
-              }
-            : undefined,
           sleep: async (ms) => {
             await sleep(ms);
           },
@@ -592,80 +545,59 @@ export class SilabsTools {
         },
         opts,
       );
-      // Only answers with RTS asserted: keep it so after every reset and port reopen
-      if (rtsHeld) this.host.setRtsHold(true);
-      return version;
     } catch (e) {
-      if (errText(e) === BL_QUERY_TIMEOUT) {
-        this.inBootloader = false;
-        if (direct && this.host.isRtsHold()) await this.host.holdRts();
-      }
+      if (errText(e) === BL_QUERY_TIMEOUT) this.inBootloader = false;
       throw e;
     }
   }
 
-  /** Changes the baud rate; reopening the port drops the control lines, so a held RTS is asserted again. */
-  private async setBaud(baud: number): Promise<void> {
+  /** Changes the baud rate. Reopening the port resets the control lines, so the idle state is applied again. */
+  public async setBaud(baud: number): Promise<void> {
     await this.host.changeBaud(baud);
-    if (this.host.isRtsHold() && this.host.canDriveRts())
-      await this.host.holdRts();
-  }
-
-  /** Bootloader menu query that returns null when nothing answers; transport errors still propagate. */
-  private async menuOrNull(
-    query: () => Promise<string>,
-  ): Promise<string | null> {
-    try {
-      return await query();
-    } catch (e) {
-      if (errText(e) === BL_QUERY_TIMEOUT) return null;
-      throw e;
-    }
+    if (this.host.canDriveRts())
+      await this.host.setIdleLines(idlesAsserted(this.board));
   }
 
   /**
    * Starts the application from the Gecko Bootloader menu ("2. run"). The port must be at the bootloader baud rate.
    * Throws a timeout when there is no menu and NoBootableApplicationError when the menu comes back.
    */
-  public async runApplication(opts: { noRts?: boolean } = {}): Promise<void> {
-    await this.resyncBootloader({ attempts: 2, timeoutMs: 1000, ...opts });
+  public async runApplication(): Promise<void> {
+    await this.resyncBootloader({ attempts: 2, timeoutMs: 1000 });
     this.logger("Bootloader menu: run application");
+    await sleep(300); // each byte of the query prints the menu again: let the last one pass
+    this.state = State.WAITING_FOR_MENU;
+    this.version = null;
+    this.buffer = new Uint8Array(0);
     await this.writeString("2"); // single byte: a newline would be one more menu input
-    await sleep(2000);
-    const version = await this.menuOrNull(() =>
-      this.getBootloaderVersion(1000, true),
-    );
-    if (version) throw new NoBootableApplicationError(version);
+    // Only listen: anything sent now would reach the started application
+    const end = Date.now() + 2000;
+    while (Date.now() < end) {
+      await sleep(50);
+      if ((this.state as State) === State.IN_MENU && this.version)
+        throw new NoBootableApplicationError(this.version);
+    }
     this.inBootloader = false;
   }
 
-  /** Leaves the bootloader if its menu answers. Returns the bootloader version when the chip is stuck in it. */
-  private async leaveBootloader(
-    doReset: boolean,
-    implyGate: boolean,
-    noRts: boolean = false,
-  ): Promise<string | null> {
+  /** Leaves the bootloader if its menu answers. Returns the bootloader version when there is no bootable application. */
+  private async leaveBootloader(): Promise<string | null> {
     try {
-      await this.runApplication({ noRts });
+      await this.runApplication();
       return null;
     } catch (e) {
       if (errText(e) === BL_QUERY_TIMEOUT) return null; // no menu
       if (!(e instanceof NoBootableApplicationError)) throw e;
       this.logger(e.message);
-      if (!doReset) return e.bootloaderVersion;
+      return e.bootloaderVersion;
     }
-    this.logger("Trying a pin reset instead");
-    await this.host.makeReset(implyGate);
-    return this.menuOrNull(() =>
-      this.resyncBootloader({ attempts: 2, timeoutMs: 1000 }),
-    );
   }
 
   /** Call before talking to the application: starts it when the chip was last seen in the bootloader. */
   public async ensureApplication(): Promise<void> {
     if (!this.inBootloader) return;
     await this.setBaud(BL_BAUD);
-    const stuck = await this.leaveBootloader(false, false);
+    const stuck = await this.leaveBootloader();
     if (stuck) throw new NoBootableApplicationError(stuck);
     await this.setBaud(this.appBaud);
   }
@@ -732,11 +664,31 @@ export class SilabsTools {
     this.xmodemSendChunkOrEOT();
   }
 
-  private xmodemAbort(error: Error): void {
+  private clearXmodemTimeout(): void {
     if (this.xmodemTimeout) {
       clearTimeout(this.xmodemTimeout);
       this.xmodemTimeout = null;
     }
+  }
+
+  /** The bootloader's verdict on the image: an ACKed EOT alone does not mean it was accepted. */
+  private finishUpload(status: string): void {
+    this.clearXmodemTimeout();
+    if (status !== "complete") {
+      this.xmodemAbort(new Error(`Bootloader reported: serial upload ${status}`));
+      return;
+    }
+    const resolve = this.xmodemResolve;
+    this.xmodemResolve = null;
+    this.xmodemReject = null;
+    if (resolve) setTimeout(resolve, MENU_AFTER_UPLOAD_MS);
+  }
+
+  private xmodemAbort(error: Error): void {
+    this.clearXmodemTimeout();
+    // Late bytes (the "aborted" text, the menu) must not be taken for XMODEM responses
+    this.state = State.WAITING_FOR_MENU;
+    this.buffer = new Uint8Array(0);
 
     if (this.xmodemReject) {
       this.xmodemReject(error);
@@ -751,10 +703,7 @@ export class SilabsTools {
     }
 
     // Clear timeout since we got a response
-    if (this.xmodemTimeout) {
-      clearTimeout(this.xmodemTimeout);
-      this.xmodemTimeout = null;
-    }
+    this.clearXmodemTimeout();
 
     const response = this.buffer[0];
     this.buffer = this.buffer.slice(1);
@@ -773,15 +722,15 @@ export class SilabsTools {
           );
         }
 
-        // Resolve promise after upload status is received
-        setTimeout(() => {
-          if (this.xmodemResolve) {
-            this.xmodemResolve();
-            this.xmodemResolve = null;
-            this.xmodemReject = null;
-          }
-        }, 1000);
-
+        this.xmodemTimeout = setTimeout(
+          () =>
+            this.xmodemAbort(
+              new Error("Timeout waiting for the bootloader upload status"),
+            ),
+          UPLOAD_STATUS_TIMEOUT_MS,
+        );
+        // The status may have arrived in the same chunk as the ACK
+        this.dataReceived(new Uint8Array(0));
         return;
       }
 
@@ -856,14 +805,19 @@ export class SilabsTools {
           //console.log(`Starting XMODEM upload: ${this.xmodemTotalChunks} chunks`);
           // Select upload option (option 1)
           this.state = State.WAITING_XMODEM_READY;
+          this.xmodemTimeout = setTimeout(
+            () =>
+              this.xmodemAbort(
+                new Error("Bootloader did not start the XMODEM transfer"),
+              ),
+            XMODEM_READY_TIMEOUT_MS,
+          );
           await this.writeString("1");
-
-          // Wait for XMODEM ready 'C' character
-          await sleep(500);
 
           // Note: xmodemSendChunkOrEOT will be called when state changes to XMODEM_UPLOADING
           // This happens in dataReceived when we detect the 'C' character
         } catch (error) {
+          this.clearXmodemTimeout();
           reject(error);
         }
       })();
@@ -871,19 +825,10 @@ export class SilabsTools {
   }
 
   public async getApplicationVersion(
-    doReset: boolean = false,
-    implyGate: boolean = false,
     readyTimeoutMs?: number,
   ): Promise<{ version: string; deviceModel?: string }> {
     this.assertNotInBootloader();
     this.disposeEzspClient();
-
-    // Reset the device to trigger automatic CPC frame
-    if (doReset) {
-      // await this.reset(implyGate);
-      await this.host.makeReset(implyGate);
-      await sleep(1000); // Wait for device to boot and send CPC frame
-    }
 
     const client = this.newEzspClient(readyTimeoutMs);
     const { version, mfgString, boardName } = await client
@@ -1150,12 +1095,10 @@ export class SilabsTools {
 
   /**
    * Enters the Gecko Bootloader from a running EZSP application with the EZSP launchStandaloneBootloader command.
-   * For boards where the DTR/RTS pin sequence does not reach the bootloader. Keeps RTS asserted (flow-control CTS).
+   * For boards where the DTR/RTS pin sequence does not reach the bootloader.
    */
   public async launchBootloaderViaEzsp(): Promise<void> {
     this.disposeEzspClient();
-    this.host.setRtsHold(true);
-    await this.host.holdRts();
     await sleep(1500); // reopening the port may reset the chip (DTR/RTS): let it boot, and let a CTS-held RSTACK drain
     try {
       await this.newEzspClient().launchStandaloneBootloader();
@@ -1177,23 +1120,13 @@ export class SilabsTools {
     return this.ezspClient;
   }
 
-  public async getSpinelVersion(
-    doReset: boolean = false,
-    implyGate: boolean = false,
-  ): Promise<string> {
+  public async getSpinelVersion(): Promise<string> {
     this.assertNotInBootloader();
     this.spinelClient = new SpinelClient(this.link);
     const spinelHandler = (data: Uint8Array) =>
       this.spinelClient?.handleData(data);
     this.link.offData?.(this.boundDataHandler);
     this.link.onData(spinelHandler);
-
-    // Reset the device
-    if (doReset) {
-      // await this.reset(implyGate);
-      await this.host.makeReset(implyGate);
-      await sleep(1000); // Router needs more time to boot
-    }
 
     try {
       const info = await this.spinelClient.getOpenThreadInfo();
@@ -1210,43 +1143,23 @@ export class SilabsTools {
     }
   }
 
-  public async getCpcVersion(
-    doReset: boolean = false,
-    implyGate: boolean = false,
-  ): Promise<string> {
+  public async getCpcVersion(): Promise<string> {
     this.assertNotInBootloader();
     const cpcClient = new CpcSpinelClient(this.link);
     const cpcHandler = (data: Uint8Array) => {
       cpcClient.handleData(data);
     };
 
-    // Switch handler BEFORE reset so we can capture the automatic CPC frame
+    // Switch handler first so an automatic CPC frame (sent after a reset) is not lost
     this.link.offData?.(this.boundDataHandler);
     this.link.onData(cpcHandler);
 
     try {
-      // Reset the device to trigger automatic CPC frame
-      if (doReset) {
-        // await this.reset(implyGate);
-        await this.host.makeReset(implyGate);
-        await sleep(1000); // Wait for device to boot and send CPC frame
-      }
-
       await cpcClient.init();
 
-      // Try multiple times with increasing delays
-      for (let attempt = 0; attempt < 10; attempt++) {
-        try {
-          const version = await cpcClient.getVersion();
-          this.logger(`CPC version: ${version}`);
-          return version;
-        } catch {
-          // Wait a bit more for data
-          await sleep(100);
-        }
-      }
-
-      throw new Error("No CPC data received");
+      const version = await cpcClient.getVersion();
+      this.logger(`CPC version: ${version}`);
+      return version;
     } finally {
       this.link.offData?.(cpcHandler);
       this.link.onData(this.boundDataHandler);
@@ -1259,10 +1172,7 @@ export class SilabsTools {
    * Router firmware uses a text CLI interface with "version" command
    * Response format: "stack ver. [X.X.X]"
    */
-  public async getRouterVersion(
-    doReset: boolean = false,
-    implyGate: boolean = false,
-  ): Promise<string> {
+  public async getRouterVersion(): Promise<string> {
     this.assertNotInBootloader();
     const routerClient = new RouterClient(this.link);
     const routerHandler = (data: Uint8Array) => {
@@ -1274,13 +1184,6 @@ export class SilabsTools {
     this.link.onData(routerHandler);
 
     try {
-      // Reset the device
-      if (doReset) {
-        // await this.reset(implyGate);
-        await this.host.makeReset(implyGate);
-        await sleep(1000); // Router needs more time to boot
-      }
-
       // Try to activate CLI prompt
       const hasPrompt = await routerClient.activatePrompt(3000);
       if (!hasPrompt) {
@@ -1339,137 +1242,74 @@ export class SilabsTools {
    * Universal firmware detection and version probe
    *
    * @param firmwareType - Type of firmware to probe: "auto", "ezsp", "cpc", "spinel", "router"
-   * @param baudrate - Baudrate to use: number or "auto" to try common baudrates
-   * @param doReset - Whether to perform reset before probing
+   * @param baudrate - Preferred application baudrate, or "auto". On a direct port the usual ones are tried as well
+   * @param doReset - Whether to perform a single reset before probing
    * @param implyGate - Whether to use transistor gate scheme for reset
-   * @param baudrateCandidates - List of baudrates to try in auto mode
+   * @param baudrateCandidates - Additional baudrates for EZSP
    * @returns Object with detected firmware type, version, and working baudrate
    */
   public async probe(
-    firmwareType: "auto" | "ezsp" | "cpc" | "spinel" | "router" = "auto",
+    firmwareType: "auto" | SlAppType = "auto",
     baudrate: number | "auto" = "auto",
     doReset: boolean = true,
     implyGate: boolean = true,
     baudrateCandidates: number[] = [115200, 460800, 230400],
   ): Promise<SlProbeResult> {
-    const tryBaudrates = baudrate === "auto" ? baudrateCandidates : [baudrate];
+    if (this.board === "no-pins") doReset = false;
+    else this.board = slBoardType(implyGate);
 
-    // Define probe order based on firmware type
-    const probeOrder: Array<"ezsp" | "cpc" | "spinel" | "router"> =
-      firmwareType === "auto"
-        ? ["ezsp", "cpc", "spinel", "router"]
-        : [firmwareType];
-
-    const errors: string[] = [];
-
-    const direct = this.host.canDriveRts();
-    // Scanning more rates than asked for is only free on a local port (a remote bridge is reconfigured each time)
-    const quickBauds = direct
-      ? slBaudCandidates(...tryBaudrates, ...baudrateCandidates)
-      : tryBaudrates;
-    const quickEzsp = probeOrder.includes("ezsp");
-
-    // Find a chip in the Gecko Bootloader before any ASH byte (they act as menu commands, 0x31 starts an upload)
-    // and start its application. Without a bootable one every probe below would just time out (~30 s).
+    // The bootloader check comes after the only reset and before any ASH byte: in the menu those act as commands
+    // (0x31 starts an upload).
     await this.setBaud(BL_BAUD);
-    let blVersion = await this.leaveBootloader(doReset, implyGate);
+    if (doReset) await this.pinReset(implyGate);
+    const blVersion = await this.leaveBootloader();
     if (blVersion) return this.bootloaderOnlyResult(blVersion);
 
-    // Ask a running NCP at every plausible baud rate before resetting anything: pin reset may be dead on the board
-    // and the application may run at another baud rate than the selected one
-    if (quickEzsp) {
-      const found = await this.probeEzspWithoutReset(quickBauds);
-      if (found) return found;
-    }
-
-    if (doReset && (await this.sniffBootloaderAfterReset(implyGate))) {
-      blVersion = await this.leaveBootloader(false, implyGate);
-      if (blVersion) return this.bootloaderOnlyResult(blVersion);
-    }
-
-    // Pass 2 (direct serial only): bridges that use RTS as flow-control CTS stay silent while RTS is released.
-    for (const rtsPass of [false, true]) {
-      if (rtsPass) {
-        if (!direct || !doReset || this.host.isRtsHold()) break;
-        this.logger(
-          "No firmware answered, retrying all probes with RTS held asserted (flow-control CTS)",
-        );
-        this.host.setRtsHold(true);
-        if (quickEzsp) {
-          const found = await this.probeEzspWithoutReset(quickBauds);
-          if (found) return found;
+    const preferred = baudrate === "auto" ? null : baudrate;
+    const direct = this.host.canDriveRts();
+    // A remote bridge is reconfigured for each rate (or cannot be at all): stay at the requested one there
+    const pairs = slProbePairs(
+      firmwareType,
+      preferred,
+      baudrateCandidates,
+      !direct,
+    );
+    let openBaud = BL_BAUD;
+    for (const [type, baud] of pairs) {
+      this.logger(`Trying ${type} at ${baud} baud...`);
+      try {
+        this.disposeEzspClient();
+        if (baud !== openBaud) {
+          await this.setBaud(baud);
+          openBaud = baud;
+          await sleep(300); // lets an RSTACK held back by CTS drain before the new client listens
         }
-      }
-      for (const br of tryBaudrates) {
-        this.logger(`Probing at ${br} baud...`);
-
-        await this.setBaud(br);
-
-        for (const fwType of probeOrder) {
-          try {
-            let version: string;
-
-            switch (fwType) {
-              case "ezsp":
-                this.logger(`Trying EZSP (NCP)...`);
-                let result = await this.getApplicationVersion(
-                  doReset,
-                  implyGate,
-                );
-                this.appBaud = br;
-                return {
-                  firmwareType: "ezsp",
-                  version: result.version + " (ZB Coordinator)",
-                  baudrate: br,
-                  deviceModel: result.deviceModel,
-                };
-
-              case "cpc":
-                this.logger(`Trying CPC (MultiPAN RCP)...`);
-                version = await this.getCpcVersion(doReset, implyGate);
-                return {
-                  firmwareType: "cpc",
-                  version: version + " (MultiPAN)",
-                  baudrate: br,
-                };
-
-              case "spinel":
-                this.logger(`Trying Spinel (OT-RCP)...`);
-                version = await this.getSpinelVersion(doReset, implyGate);
-                return {
-                  firmwareType: "spinel",
-                  version: version + " (OpenThread)",
-                  baudrate: br,
-                };
-
-              case "router":
-                this.logger(`Trying Router CLI...`);
-                version = await this.getRouterVersion(doReset, implyGate);
-                return {
-                  firmwareType: "router",
-                  version: version + " (ZB Router)",
-                  baudrate: br,
-                };
-            }
-          } catch (e: any) {
-            const errMsg = `${fwType}@${br}: ${e?.message || String(e)}`;
-            errors.push(errMsg);
-            this.logger(`${fwType} probe failed: ${e?.message || String(e)}`);
-          }
-        }
+        const found = await this.probeApplication(type);
+        this.appBaud = baud;
+        return { firmwareType: type, baudrate: baud, ...found };
+      } catch (e) {
+        this.logger(`${type} probe at ${baud} failed: ${errText(e)}`);
       }
     }
-    if (direct) {
-      this.host.setRtsHold(false);
-      const found =
-        doReset && quickEzsp
-          ? await this.probeEzspHardwareFlow(quickBauds)
-          : null;
-      await this.host.changeBaud(tryBaudrates[0]);
-      await this.host.releaseLines().catch(() => {});
-      if (found) return found;
-    }
+    if (direct) await this.setBaud(preferred ?? BL_BAUD);
     throw new Error(`Failed to detect firmware.`);
+  }
+
+  private async probeApplication(
+    type: SlAppType,
+  ): Promise<{ version: string; deviceModel?: string }> {
+    switch (type) {
+      case "ezsp": {
+        const { version, deviceModel } = await this.getApplicationVersion(2500);
+        return { version: `${version} (ZB Coordinator)`, deviceModel };
+      }
+      case "cpc":
+        return { version: `${await this.getCpcVersion()} (MultiPAN)` };
+      case "spinel":
+        return { version: `${await this.getSpinelVersion()} (OpenThread)` };
+      case "router":
+        return { version: `${await this.getRouterVersion()} (ZB Router)` };
+    }
   }
 
   private bootloaderOnlyResult(blVersion: string): SlProbeResult {
@@ -1483,51 +1323,6 @@ export class SilabsTools {
       bootloaderOnly: true,
       bootloaderVersion: blVersion,
     };
-  }
-
-  /** Asks a running NCP for its version at each baud rate, without touching the reset line. */
-  private async probeEzspWithoutReset(
-    bauds: number[],
-    open: (baud: number) => Promise<void> = (baud) => this.setBaud(baud),
-  ): Promise<SlProbeResult | null> {
-    for (const baud of bauds) {
-      this.logger(`Trying EZSP (NCP) at ${baud} baud without reset...`);
-      try {
-        this.disposeEzspClient();
-        await open(baud);
-        await sleep(300); // lets an RSTACK held back by CTS drain before the new client listens
-        const { version, deviceModel } = await this.getApplicationVersion(
-          false,
-          false,
-          2500,
-        );
-        this.appBaud = baud;
-        return {
-          firmwareType: "ezsp",
-          version: `${version} (ZB Coordinator)`,
-          baudrate: baud,
-          deviceModel,
-        };
-      } catch (e) {
-        this.logger(`ezsp probe at ${baud} failed: ${errText(e)}`);
-      }
-    }
-    return null;
-  }
-
-  /** Last resort after every other probe failed: RTS/CTS handled by the serial driver. The caller reopens the port. */
-  private async probeEzspHardwareFlow(
-    bauds: number[],
-  ): Promise<SlProbeResult | null> {
-    this.logger("Last resort: retrying EZSP with hardware flow control");
-    const found = await this.probeEzspWithoutReset(bauds, (baud) =>
-      this.host.openHardwareFlow(baud),
-    );
-    if (found)
-      this.logger(
-        "EZSP answered only with hardware flow control; other actions still use the normal port mode",
-      );
-    return found;
   }
 
   // public async enterBootloader(implyGate: boolean): Promise<void> {
@@ -3497,25 +3292,13 @@ class CpcSpinelClient {
   }
 
   public async getVersion(): Promise<string> {
-    // First check if we already received the reset notification (confirms CPC is running)
-    const payload = this.cpc.getLastPayload();
-    if (!payload) {
-      throw new Error("No CPC data received - device may not be MultiPAN RCP");
-    }
-
-    // Confirm it's CPC by parsing the initial frame
-    const initialParse = this.cpc.parseVersionFromPayload(payload);
-    if (!initialParse) {
-      throw new Error("Invalid CPC data received");
-    }
-
-    // Try to get CPC version first
+    // Ask first: without a reset there is no automatic frame to wait for
     const cpcVersion = await this.cpc.requestVersion();
+    if (cpcVersion) return `${cpcVersion} (MultiPAN RCP)`;
 
-    // If we got CPC version, try to also get app version
-    if (cpcVersion) {
-      return `${cpcVersion} (MultiPAN RCP)`;
-    }
+    const payload = this.cpc.getLastPayload();
+    if (!payload || this.cpc.parseVersionFromPayload(payload) !== "detected")
+      throw new Error("No CPC data received");
 
     // Fallback - we detected CPC but couldn't get version
     return "? (MultiPAN RCP)";
@@ -3592,7 +3375,9 @@ class RouterClient {
     this.buffer = "";
 
     return new Promise((resolve) => {
+      let expired = false;
       const timer = window.setTimeout(() => {
+        expired = true;
         resolve(false);
       }, timeout);
 
@@ -3600,7 +3385,7 @@ class RouterClient {
         if (this.hasPrompt()) {
           window.clearTimeout(timer);
           resolve(true);
-        } else {
+        } else if (!expired) {
           setTimeout(checkPrompt, 50);
         }
       };
