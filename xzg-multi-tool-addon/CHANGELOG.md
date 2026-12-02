@@ -1,3 +1,7 @@
+## v0.4.2
+
+- fix(silabs): align probe/flash with universal-silabs-flasher (upload status, idle lines, SLZB-07 preset, simpler probe) (#116) (#125) by @xyzroe
+
 ## v0.4.1
 
 - fix(silabs): start the app from the bootloader menu, use the firmware baud, resync EZSP (#116) (#124) by @xyzroe
