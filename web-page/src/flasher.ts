@@ -45,8 +45,8 @@ import {
   ControlConfig,
   enterBootloader,
   makeReset,
-  setRtsHold,
-  releaseLines,
+  idlesAsserted,
+  slBoardType,
 } from "./utils/control";
 import { httpGetWithFallback, saveToFile } from "./utils/http";
 import { crc32 as computeCrc32 } from "./utils/crc";
@@ -2077,7 +2077,10 @@ async function enterBsl(): Promise<void> {
   //   await ti_tools?.enterBootloader(implyGateToggle?.checked ?? false);
   // }
   if (family === "ti" || family === "sl") {
-    await enterBootloader(implyGateToggle?.checked ?? false);
+    await enterBootloader(
+      implyGateToggle?.checked ?? false,
+      family === "sl" && idlesAsserted(currentSlBoard()),
+    );
   }
 
   if (family === "esp") {
@@ -2135,7 +2138,10 @@ async function performReset(): Promise<void> {
   // } else if (family === "sl") {
   //   await sl_tools?.reset(implyGateToggle?.checked ?? false);
   if (family === "ti" || family === "sl") {
-    await makeReset(implyGateToggle?.checked ?? false);
+    await makeReset(
+      implyGateToggle?.checked ?? false,
+      family === "sl" && idlesAsserted(currentSlBoard()),
+    );
   } else if (family === "esp") {
     log("ESP: Resetting...");
     await (esploader as any).after("hard_reset");
@@ -2159,6 +2165,9 @@ async function performReset(): Promise<void> {
   return;
 }
 
+/** Wiring of the Silabs board according to the UI settings. */
+const currentSlBoard = () => slBoardType(implyGateToggle?.checked ?? false);
+
 /** Brings a Silabs chip to the bootloader menu at 115200 baud (shared by chip info and flashing). */
 async function enterSlBootloader(tryAllPinModes: boolean): Promise<void> {
   const tools = sl_tools;
@@ -2168,7 +2177,9 @@ async function enterSlBootloader(tryAllPinModes: boolean): Promise<void> {
   const setPinMode = (inv: boolean, imply: boolean) => {
     if (invertLevel) invertLevel.checked = inv;
     if (implyGateToggle) implyGateToggle.checked = imply;
+    tools.setBoard(currentSlBoard());
   };
+  tools.setBoard(currentSlBoard());
   const pinModes: Array<[boolean, boolean]> = tryAllPinModes
     ? [
         [invert, gate],
@@ -2178,7 +2189,7 @@ async function enterSlBootloader(tryAllPinModes: boolean): Promise<void> {
       ]
     : [[invert, gate]];
   const { pinEntry } = await enterSilabsBootloader({
-    setBaud: (baud) => changeBaud(baud),
+    setBaud: (baud) => tools.setBaud(baud),
     query: () => tools.resyncBootloader({ attempts: 2, timeoutMs: 1500 }),
     pinEntries: pinModes.map(([inv, imply], i) => async () => {
       setPinMode(inv, imply);
@@ -2192,10 +2203,6 @@ async function enterSlBootloader(tryAllPinModes: boolean): Promise<void> {
       activeConnection === "serial"
         ? () => tools.launchBootloaderViaEzsp()
         : undefined,
-    ezspAbort: async () => {
-      setRtsHold(false);
-      await releaseLines().catch(() => {});
-    },
     appBauds: slBaudCandidates(parseInt(bitrateInput.value, 10) || 115200),
     log,
   });
@@ -2586,7 +2593,6 @@ async function runConnectSequence(): Promise<void> {
     let chipReadSuccess = false;
 
     if (family === "sl") {
-      setRtsHold(false); // may be left over from a previous connection
       try {
         await readChipInfo(false, !bootloaderOnly);
         chipReadSuccess = true;

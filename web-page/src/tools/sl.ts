@@ -11,11 +11,11 @@ import { changeBaud, openHardwareFlow } from "../flasher";
 import { SpinelClient } from "./spinel";
 import {
   makeReset,
-  holdRtsAsserted,
-  releaseLines,
   canDriveRtsDirectly,
-  setRtsHold,
-  isRtsHold,
+  idlesAsserted,
+  setIdleLines,
+  slBoardType,
+  type SlBoard,
 } from "../utils/control";
 import {
   parseBootloaderBanner,
@@ -171,24 +171,18 @@ function formatEui64(wire: Uint8Array): string {
 /** Port and control-line operations used by SilabsTools (replaceable in tests). */
 export interface SlHost {
   changeBaud: (baud: number) => Promise<void>;
-  makeReset: (implyGate: boolean) => Promise<void>;
-  holdRts: () => Promise<void>;
-  releaseLines: () => Promise<void>;
+  makeReset: (implyGate: boolean, idleAsserted: boolean) => Promise<void>;
+  setIdleLines: (asserted: boolean) => Promise<void>;
   canDriveRts: () => boolean;
-  setRtsHold: (hold: boolean) => void;
-  isRtsHold: () => boolean;
   /** Reopens the port with hardware flow control; changeBaud() returns to the normal mode. */
   openHardwareFlow: (baud: number) => Promise<void>;
 }
 
 const defaultHost: SlHost = {
   changeBaud: (baud) => changeBaud(baud),
-  makeReset: (implyGate) => makeReset(implyGate),
-  holdRts: () => holdRtsAsserted(),
-  releaseLines: () => releaseLines(),
+  makeReset: (implyGate, idleAsserted) => makeReset(implyGate, idleAsserted),
+  setIdleLines: (asserted) => setIdleLines(asserted),
   canDriveRts: () => canDriveRtsDirectly(),
-  setRtsHold: (hold) => setRtsHold(hold),
-  isRtsHold: () => isRtsHold(),
   openHardwareFlow: (baud) => openHardwareFlow(baud),
 };
 
@@ -282,6 +276,7 @@ export class SilabsTools {
   /** The bootloader menu was the last thing that answered: ASH/Spinel bytes would act as menu commands. */
   private inBootloader = false;
   private appBaud = BL_BAUD;
+  private board: SlBoard = "direct";
 
   // XMODEM state
   private xmodemFirmware: Uint8Array | null = null;
@@ -349,6 +344,15 @@ export class SilabsTools {
     //   this.dataReceived(data);
     // });
     this.ensureListener();
+  }
+
+  /** Wiring of the connected board, see SlBoard. */
+  public setBoard(board: SlBoard): void {
+    this.board = board;
+  }
+
+  private async pinReset(implyGate: boolean): Promise<void> {
+    await this.host.makeReset(implyGate, idlesAsserted(this.board));
   }
 
   private ensureListener() {
@@ -494,7 +498,7 @@ export class SilabsTools {
     };
     this.link.onData(handler);
     try {
-      await this.host.makeReset(implyGate);
+      await this.pinReset(implyGate);
       const end = Date.now() + windowMs;
       while (Date.now() < end) {
         await sleep(50);
@@ -556,31 +560,16 @@ export class SilabsTools {
   }
 
   /**
-   * Waits for the bootloader menu with retries (and an RTS-asserted retry on direct serial), see resyncBootloaderMenu.
-   * Cheap when the menu is already up, so it is also used to skip a needless bootloader re-entry before flashing.
+   * Waits for the bootloader menu with retries. Cheap when the menu is already up, so it is also used to skip a
+   * needless bootloader re-entry before flashing.
    */
   public async resyncBootloader(
-    opts: { attempts?: number; timeoutMs?: number; noRts?: boolean } = {},
+    opts: { attempts?: number; timeoutMs?: number } = {},
   ): Promise<string> {
-    // noRts: probing a chip of unknown state must not touch RTS (it is the RESET line on many boards)
-    const direct = this.host.canDriveRts() && !opts.noRts;
-    let rtsHeld = false;
     try {
-      const version = await resyncBootloaderMenu(
+      return await resyncBootloaderMenu(
         {
           query: (t) => this.getBootloaderVersion(t, true),
-          holdRts: direct
-            ? async () => {
-                await this.host.holdRts();
-                rtsHeld = true;
-              }
-            : undefined,
-          releaseLines: direct
-            ? async () => {
-                await this.host.releaseLines();
-                rtsHeld = false;
-              }
-            : undefined,
           sleep: async (ms) => {
             await sleep(ms);
           },
@@ -588,23 +577,17 @@ export class SilabsTools {
         },
         opts,
       );
-      // Only answers with RTS asserted: keep it so after every reset and port reopen
-      if (rtsHeld) this.host.setRtsHold(true);
-      return version;
     } catch (e) {
-      if (errText(e) === BL_QUERY_TIMEOUT) {
-        this.inBootloader = false;
-        if (direct && this.host.isRtsHold()) await this.host.holdRts();
-      }
+      if (errText(e) === BL_QUERY_TIMEOUT) this.inBootloader = false;
       throw e;
     }
   }
 
-  /** Changes the baud rate; reopening the port drops the control lines, so a held RTS is asserted again. */
-  private async setBaud(baud: number): Promise<void> {
+  /** Changes the baud rate. Reopening the port resets the control lines, so the idle state is applied again. */
+  public async setBaud(baud: number): Promise<void> {
     await this.host.changeBaud(baud);
-    if (this.host.isRtsHold() && this.host.canDriveRts())
-      await this.host.holdRts();
+    if (this.host.canDriveRts())
+      await this.host.setIdleLines(idlesAsserted(this.board));
   }
 
   /** Bootloader menu query that returns null when nothing answers; transport errors still propagate. */
@@ -623,8 +606,8 @@ export class SilabsTools {
    * Starts the application from the Gecko Bootloader menu ("2. run"). The port must be at the bootloader baud rate.
    * Throws a timeout when there is no menu and NoBootableApplicationError when the menu comes back.
    */
-  public async runApplication(opts: { noRts?: boolean } = {}): Promise<void> {
-    await this.resyncBootloader({ attempts: 2, timeoutMs: 1000, ...opts });
+  public async runApplication(): Promise<void> {
+    await this.resyncBootloader({ attempts: 2, timeoutMs: 1000 });
     this.logger("Bootloader menu: run application");
     await this.writeString("2"); // single byte: a newline would be one more menu input
     await sleep(2000);
@@ -639,10 +622,9 @@ export class SilabsTools {
   private async leaveBootloader(
     doReset: boolean,
     implyGate: boolean,
-    noRts: boolean = false,
   ): Promise<string | null> {
     try {
-      await this.runApplication({ noRts });
+      await this.runApplication();
       return null;
     } catch (e) {
       if (errText(e) === BL_QUERY_TIMEOUT) return null; // no menu
@@ -651,7 +633,7 @@ export class SilabsTools {
       if (!doReset) return e.bootloaderVersion;
     }
     this.logger("Trying a pin reset instead");
-    await this.host.makeReset(implyGate);
+    await this.pinReset(implyGate);
     return this.menuOrNull(() =>
       this.resyncBootloader({ attempts: 2, timeoutMs: 1000 }),
     );
@@ -899,7 +881,7 @@ export class SilabsTools {
     // Reset the device to trigger automatic CPC frame
     if (doReset) {
       // await this.reset(implyGate);
-      await this.host.makeReset(implyGate);
+      await this.pinReset(implyGate);
       await sleep(1000); // Wait for device to boot and send CPC frame
     }
 
@@ -1168,12 +1150,10 @@ export class SilabsTools {
 
   /**
    * Enters the Gecko Bootloader from a running EZSP application with the EZSP launchStandaloneBootloader command.
-   * For boards where the DTR/RTS pin sequence does not reach the bootloader. Keeps RTS asserted (flow-control CTS).
+   * For boards where the DTR/RTS pin sequence does not reach the bootloader.
    */
   public async launchBootloaderViaEzsp(): Promise<void> {
     this.disposeEzspClient();
-    this.host.setRtsHold(true);
-    await this.host.holdRts();
     await sleep(1500); // reopening the port may reset the chip (DTR/RTS): let it boot, and let a CTS-held RSTACK drain
     try {
       await this.newEzspClient().launchStandaloneBootloader();
@@ -1209,7 +1189,7 @@ export class SilabsTools {
     // Reset the device
     if (doReset) {
       // await this.reset(implyGate);
-      await this.host.makeReset(implyGate);
+      await this.pinReset(implyGate);
       await sleep(1000); // Router needs more time to boot
     }
 
@@ -1246,7 +1226,7 @@ export class SilabsTools {
       // Reset the device to trigger automatic CPC frame
       if (doReset) {
         // await this.reset(implyGate);
-        await this.host.makeReset(implyGate);
+        await this.pinReset(implyGate);
         await sleep(1000); // Wait for device to boot and send CPC frame
       }
 
@@ -1295,7 +1275,7 @@ export class SilabsTools {
       // Reset the device
       if (doReset) {
         // await this.reset(implyGate);
-        await this.host.makeReset(implyGate);
+        await this.pinReset(implyGate);
         await sleep(1000); // Router needs more time to boot
       }
 
@@ -1379,6 +1359,7 @@ export class SilabsTools {
         : [firmwareType];
 
     const errors: string[] = [];
+    this.board = slBoardType(implyGate);
 
     const direct = this.host.canDriveRts();
     // Scanning more rates than asked for is only free on a local port (a remote bridge is reconfigured each time)
@@ -1405,86 +1386,70 @@ export class SilabsTools {
       if (blVersion) return this.bootloaderOnlyResult(blVersion);
     }
 
-    // Pass 2 (direct serial only): bridges that use RTS as flow-control CTS stay silent while RTS is released.
-    for (const rtsPass of [false, true]) {
-      if (rtsPass) {
-        if (!direct || !doReset || this.host.isRtsHold()) break;
-        this.logger(
-          "No firmware answered, retrying all probes with RTS held asserted (flow-control CTS)",
-        );
-        this.host.setRtsHold(true);
-        if (quickEzsp) {
-          const found = await this.probeEzspWithoutReset(quickBauds);
-          if (found) return found;
-        }
-      }
-      for (const br of tryBaudrates) {
-        this.logger(`Probing at ${br} baud...`);
+    for (const br of tryBaudrates) {
+      this.logger(`Probing at ${br} baud...`);
 
-        await this.setBaud(br);
+      await this.setBaud(br);
 
-        for (const fwType of probeOrder) {
-          try {
-            let version: string;
+      for (const fwType of probeOrder) {
+        try {
+          let version: string;
 
-            switch (fwType) {
-              case "ezsp":
-                this.logger(`Trying EZSP (NCP)...`);
-                let result = await this.getApplicationVersion(
-                  doReset,
-                  implyGate,
-                );
-                this.appBaud = br;
-                return {
-                  firmwareType: "ezsp",
-                  version: result.version + " (ZB Coordinator)",
-                  baudrate: br,
-                  deviceModel: result.deviceModel,
-                };
+          switch (fwType) {
+            case "ezsp":
+              this.logger(`Trying EZSP (NCP)...`);
+              let result = await this.getApplicationVersion(
+                doReset,
+                implyGate,
+              );
+              this.appBaud = br;
+              return {
+                firmwareType: "ezsp",
+                version: result.version + " (ZB Coordinator)",
+                baudrate: br,
+                deviceModel: result.deviceModel,
+              };
 
-              case "cpc":
-                this.logger(`Trying CPC (MultiPAN RCP)...`);
-                version = await this.getCpcVersion(doReset, implyGate);
-                return {
-                  firmwareType: "cpc",
-                  version: version + " (MultiPAN)",
-                  baudrate: br,
-                };
+            case "cpc":
+              this.logger(`Trying CPC (MultiPAN RCP)...`);
+              version = await this.getCpcVersion(doReset, implyGate);
+              return {
+                firmwareType: "cpc",
+                version: version + " (MultiPAN)",
+                baudrate: br,
+              };
 
-              case "spinel":
-                this.logger(`Trying Spinel (OT-RCP)...`);
-                version = await this.getSpinelVersion(doReset, implyGate);
-                return {
-                  firmwareType: "spinel",
-                  version: version + " (OpenThread)",
-                  baudrate: br,
-                };
+            case "spinel":
+              this.logger(`Trying Spinel (OT-RCP)...`);
+              version = await this.getSpinelVersion(doReset, implyGate);
+              return {
+                firmwareType: "spinel",
+                version: version + " (OpenThread)",
+                baudrate: br,
+              };
 
-              case "router":
-                this.logger(`Trying Router CLI...`);
-                version = await this.getRouterVersion(doReset, implyGate);
-                return {
-                  firmwareType: "router",
-                  version: version + " (ZB Router)",
-                  baudrate: br,
-                };
-            }
-          } catch (e: any) {
-            const errMsg = `${fwType}@${br}: ${e?.message || String(e)}`;
-            errors.push(errMsg);
-            this.logger(`${fwType} probe failed: ${e?.message || String(e)}`);
+            case "router":
+              this.logger(`Trying Router CLI...`);
+              version = await this.getRouterVersion(doReset, implyGate);
+              return {
+                firmwareType: "router",
+                version: version + " (ZB Router)",
+                baudrate: br,
+              };
           }
+        } catch (e: any) {
+          const errMsg = `${fwType}@${br}: ${e?.message || String(e)}`;
+          errors.push(errMsg);
+          this.logger(`${fwType} probe failed: ${e?.message || String(e)}`);
         }
       }
     }
     if (direct) {
-      this.host.setRtsHold(false);
       const found =
         doReset && quickEzsp
           ? await this.probeEzspHardwareFlow(quickBauds)
           : null;
-      await this.host.changeBaud(tryBaudrates[0]);
-      await this.host.releaseLines().catch(() => {});
+      await this.setBaud(tryBaudrates[0]);
       if (found) return found;
     }
     throw new Error(`Failed to detect firmware.`);

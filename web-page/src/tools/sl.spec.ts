@@ -40,6 +40,7 @@ class FakeChip {
   rts = false;
   hwFlow = false;
   rstCount = 0;
+  resets = 0;
   ashInBootloader = 0;
   blKeys = "";
   opened: string[] = [];
@@ -59,7 +60,7 @@ class FakeChip {
     offData: (cb: (d: Uint8Array) => void) => void this.listeners.delete(cb),
   };
 
-  private rtsHold = false;
+  rtsHistory: boolean[] = [];
   host: SlHost = {
     changeBaud: async (b) => {
       this.baud = b;
@@ -72,16 +73,17 @@ class FakeChip {
       this.hwFlow = true;
       this.opened.push(`${b}hw`);
     },
-    makeReset: async () => this.setRts(this.rtsHold),
-    holdRts: async () => this.setRts(true),
-    releaseLines: async () => this.setRts(false),
+    makeReset: async (_gate, idle) => {
+      this.resets++;
+      this.setRts(idle);
+    },
+    setIdleLines: async (asserted) => this.setRts(asserted),
     canDriveRts: () => true,
-    setRtsHold: (v) => void (this.rtsHold = v),
-    isRtsHold: () => this.rtsHold,
   };
 
   private setRts(v: boolean) {
     this.rts = v;
+    this.rtsHistory.push(v);
     if (v) for (const d of this.held.splice(0)) this.deliver(d);
   }
 
@@ -194,22 +196,28 @@ test("SilabsTools with a mock chip", concurrent, async (t) => {
 
   it("chip that transmits only while RTS is asserted, NCP at 460800 with the selector at 115200", async () => {
     const { chip, tools } = setup({ ctsGated: true, appBaud: 460800 });
-    chip.host.setRtsHold(true);
-    const r = await tools.probe("ezsp", 115200, true, false);
+    const r = await tools.probe("ezsp", 115200, true, true);
     assert.equal(r.baudrate, 460800);
     assert.equal(r.firmwareType, "ezsp");
   });
 
-  it("RTS pass finds a CTS-gated NCP without a previous RTS hold", async () => {
+  it("gated board: a CTS-gated NCP is found in the fixed idle state (DTR+RTS asserted)", async () => {
     const { chip, tools } = setup({ ctsGated: true });
-    const r = await tools.probe("ezsp", 115200, true, false);
+    const r = await tools.probe("ezsp", 115200, true, true);
     assert.equal(r.baudrate, 115200);
     assert.equal(chip.rts, true);
   });
 
+  it("directly wired board: RTS (its RESET) is never left asserted", async () => {
+    const { chip, tools } = setup({ appBaud: 460800 });
+    const r = await tools.probe("ezsp", 115200, true, false);
+    assert.equal(r.baudrate, 460800);
+    assert.ok(chip.rtsHistory.length > 0 && !chip.rtsHistory.includes(true));
+  });
+
   it("bootloader menu is left with a single `2`, no ASH byte reaches the bootloader", async () => {
     const { chip, tools } = setup({ mode: "bl", ctsGated: true, appBaud: 460800 });
-    const r = await tools.probe("auto", 115200, true, false);
+    const r = await tools.probe("auto", 115200, true, true);
     assert.equal(r.baudrate, 460800);
     assert.equal(chip.ashInBootloader, 0);
     assert.ok(chip.blKeys.endsWith("2"));
@@ -240,6 +248,8 @@ test("SilabsTools with a mock chip", concurrent, async (t) => {
 
   it("EZSP bootloader entry, then the menu answers although an EZSP client was used before", async () => {
     const { chip, tools } = setup({ ctsGated: true });
+    tools.setBoard("gated");
+    await tools.setBaud(115200);
     await tools.launchBootloaderViaEzsp();
     assert.equal(chip.mode, "bl");
     assert.equal(await tools.resyncBootloader(), "3.02.01");

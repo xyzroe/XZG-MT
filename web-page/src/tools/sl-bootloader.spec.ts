@@ -75,84 +75,37 @@ test("image for another chip family is refused, unknown chip only warns", () => 
   assert.equal(checkGblMatchesChip(new Uint8Array(32), SL_CHIP_UNKNOWN), null);
 });
 
-// --- resyncBootloaderMenu (xyzroe/XZG-MT#116: SLZB-07MG24 stays silent while RTS is released) ---
+// --- resyncBootloaderMenu (the line state is fixed per board, see SlBoard and the mock chip tests in sl.spec.ts) ---
 
-/** Fake chip: the menu answers only when `answer()` says so. Records the calls. */
-function fakeDeps(answer: (st: { rts: boolean; queries: number }) => boolean, withRts = true) {
-  const st = { rts: false, queries: 0, held: 0, released: 0, logs: [] as string[] };
+function fakeDeps(answerAt: number) {
+  const st = { queries: 0 };
   const deps: BlResyncDeps = {
     query: async () => {
-      st.queries++;
-      if (answer(st)) return "3.02.01";
+      if (++st.queries >= answerAt) return "3.02.01";
       throw new Error("Timeout waiting for bootloader version");
     },
     sleep: async () => {},
-    log: (m) => st.logs.push(m),
+    log: () => {},
   };
-  if (withRts) {
-    deps.holdRts = async () => {
-      st.rts = true;
-      st.held++;
-    };
-    deps.releaseLines = async () => {
-      st.rts = false;
-      st.released++;
-    };
-  }
   return { deps, st };
 }
 
-test("resync: menu answers at once -> one query, lines untouched", async () => {
-  const { deps, st } = fakeDeps(() => true);
+test("resync: menu answers at once -> one query", async () => {
+  const { deps, st } = fakeDeps(1);
   assert.equal(await resyncBootloaderMenu(deps), "3.02.01");
   assert.equal(st.queries, 1);
-  assert.equal(st.held, 0);
 });
 
-test("resync: transient miss is retried without touching RTS only when no RTS control exists", async () => {
-  const { deps, st } = fakeDeps((s) => s.queries >= 2, false);
-  assert.equal(await resyncBootloaderMenu(deps), "3.02.01");
-  assert.equal(st.queries, 2);
-});
-
-test("resync: chip silent until RTS is asserted (hw-flow CTS) -> succeeds on the 2nd attempt and keeps RTS", async () => {
-  const { deps, st } = fakeDeps((s) => s.rts);
-  assert.equal(await resyncBootloaderMenu(deps), "3.02.01");
-  assert.equal(st.queries, 2);
-  assert.equal(st.held, 1);
-  assert.equal(st.released, 0);
-  assert.equal(st.rts, true);
-});
-
-test("resync: chip answers only with RTS released -> 3rd attempt releases the lines again", async () => {
-  // e.g. RTS is the reset pin: asserting it holds the chip in reset
-  const { deps, st } = fakeDeps((s) => !s.rts && s.queries >= 3);
+test("resync: transient misses are retried", async () => {
+  const { deps, st } = fakeDeps(3);
   assert.equal(await resyncBootloaderMenu(deps), "3.02.01");
   assert.equal(st.queries, 3);
-  assert.equal(st.held, 1);
-  assert.equal(st.released, 1);
-  assert.equal(st.rts, false);
 });
 
-test("resync: never answers -> throws the usual timeout and leaves the lines released", async () => {
-  const { deps, st } = fakeDeps(() => false);
-  await assert.rejects(resyncBootloaderMenu(deps), /Timeout waiting for bootloader version/);
-  assert.equal(st.queries, 3);
-  assert.equal(st.rts, false);
-});
-
-test("resync: two-attempt pre-check (before flashing) ends with RTS released when silent", async () => {
-  const { deps, st } = fakeDeps(() => false);
-  await assert.rejects(resyncBootloaderMenu(deps, { attempts: 2, timeoutMs: 1000 }));
+test("resync: never answers -> throws the usual timeout after the requested attempts", async () => {
+  const { deps, st } = fakeDeps(Infinity);
+  await assert.rejects(resyncBootloaderMenu(deps, { attempts: 2, timeoutMs: 1000 }), /Timeout waiting for bootloader version/);
   assert.equal(st.queries, 2);
-  assert.equal(st.released, 1);
-});
-
-test("resync: without RTS control (remote pin mode) there is no RTS nudge", async () => {
-  const { deps, st } = fakeDeps(() => false, false);
-  await assert.rejects(resyncBootloaderMenu(deps));
-  assert.equal(st.queries, 3);
-  assert.equal(st.held, 0);
 });
 
 // --- application baud rate of an image ---
@@ -186,7 +139,7 @@ test("GBL metadata baud rate, then the file name, then nothing", () => {
 // --- enterSilabsBootloader ---
 
 function entry(appBaud: number | null, pinWorks: number | null) {
-  const st = { baud: 0, inBl: false, pins: 0, launched: [] as number[], restored: 0, aborted: 0 };
+  const st = { baud: 0, inBl: false, pins: 0, launched: [] as number[], restored: 0 };
   const run = () =>
     enterSilabsBootloader({
       setBaud: async (b) => void (st.baud = b),
@@ -204,7 +157,6 @@ function entry(appBaud: number | null, pinWorks: number | null) {
         if (st.baud !== appBaud) throw new Error("Timed out waiting for EZSP reset");
         st.inBl = true;
       },
-      ezspAbort: async () => void st.aborted++,
       appBauds: [230400, 115200, 460800],
       log: () => {},
     });
@@ -232,10 +184,9 @@ test("bootloader entry: EZSP command is tried at each application baud, pin sett
   assert.equal(st.baud, 115200);
 });
 
-test("bootloader entry: total failure restores pins, lines and the selected baud", async () => {
+test("bootloader entry: total failure restores pins and the selected baud", async () => {
   const { st, run } = entry(null, null);
   await assert.rejects(run(), /Timeout waiting for bootloader version/);
   assert.equal(st.restored, 1);
-  assert.equal(st.aborted, 1);
   assert.equal(st.baud, 230400);
 });

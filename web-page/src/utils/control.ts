@@ -74,18 +74,32 @@ export function deriveControlConfig(meta: {
 }
 
 /**
- * Some USB bridges (SLZB-07MG24, xyzroe/XZG-MT#116) use RTS as hardware-flow CTS: the chip only transmits while RTS
- * is asserted. When set (after the normal path failed), reset/entry sequences end with RTS asserted instead of released.
+ * How DTR/RTS of a directly connected Silabs board are wired. It decides the idle line state, which is applied after
+ * every port (re)open and at the end of every reset/entry sequence (TI boards keep the released state):
+ * - "gated": two-transistor auto-reset (the "Imply gate" setting). DTR and RTS both asserted: neutral for the
+ *   transistors, and bridges that use RTS as flow-control CTS let the chip transmit. serialx / universal-silabs-flasher
+ *   open every port this way.
+ * - "direct": RTS is RESET and DTR is BOOT. Both released, because asserted lines would hold the chip in reset.
  */
-let rtsHold = false;
-export function setRtsHold(v: boolean) {
-  rtsHold = v;
-}
-export function isRtsHold() {
-  return rtsHold;
+export type SlBoard = "direct" | "gated";
+
+export const slBoardType = (implyGate: boolean): SlBoard =>
+  implyGate ? "gated" : "direct";
+
+export const idlesAsserted = (board: SlBoard) => board !== "direct";
+
+/** Only for lines driven through Web Serial; remote bridges keep their own idle state. */
+export async function setIdleLines(asserted: boolean) {
+  if (!canDriveRtsDirectly()) return;
+  // "asserted" is the physical signal state: undo the inversion done by setLines
+  const level = asserted && !invertLevel?.checked;
+  await setLines(level, level);
 }
 
-export async function enterBootloader(implyGate: boolean) {
+export async function enterBootloader(
+  implyGate: boolean,
+  idleAsserted: boolean = false,
+) {
   log("Universal entry bootloader, implyGate=" + implyGate);
 
   // Assume standard scheme:
@@ -156,14 +170,13 @@ export async function enterBootloader(implyGate: boolean) {
 
     // 4. Release everything (Idle)
     // Boot pin returns to VCC
-    await setLines(false, false);
+    await endSequence(idleAsserted);
     await sleep(300);
   }
-  if (rtsHold && canDriveRtsDirectly()) await holdRtsAsserted();
   await sleep(1000);
 }
 
-export async function makeReset(implyGate: boolean) {
+export async function makeReset(implyGate: boolean, idleAsserted: boolean = false) {
   log("Universal reset, implyGate=" + implyGate);
 
   if (!implyGate) {
@@ -187,27 +200,18 @@ export async function makeReset(implyGate: boolean) {
     await sleep(300);
 
     // 3. Back to Idle
-    await setLines(false, false);
+    await endSequence(idleAsserted);
     await sleep(300);
   }
 
-  if (rtsHold && canDriveRtsDirectly()) await holdRtsAsserted();
   await sleep(1000);
 }
 
 /** RTS/DTR are driven directly through Web Serial (the only mode where "RTS asserted" is well defined). */
 export const canDriveRtsDirectly = () => activeConnection === "serial";
 
-/**
- * Asserts the physical RTS signal with DTR released, whatever the invert setting is. Some USB bridges use RTS as
- * hardware-flow CTS, so the chip only transmits while it is asserted (reset/entry sequences end with it released).
- */
-export async function holdRtsAsserted() {
-  const inv = !!invertLevel?.checked;
-  // setLines(rst, bsl) drives RTS=rst, DTR=bsl and inverts both when invertLevel is on
-  await setLines(!inv, inv);
-}
-
-export async function releaseLines() {
-  await setLines(false, false);
+// Going straight to "both asserted" changes a single line, so there is no glitch on RESET
+async function endSequence(idleAsserted: boolean) {
+  if (idleAsserted && canDriveRtsDirectly()) await setIdleLines(true);
+  else await setLines(false, false);
 }
