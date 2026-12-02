@@ -564,9 +564,10 @@ export class SilabsTools {
    * Cheap when the menu is already up, so it is also used to skip a needless bootloader re-entry before flashing.
    */
   public async resyncBootloader(
-    opts: { attempts?: number; timeoutMs?: number } = {},
+    opts: { attempts?: number; timeoutMs?: number; noRts?: boolean } = {},
   ): Promise<string> {
-    const direct = this.host.canDriveRts();
+    // noRts: probing a chip of unknown state must not touch RTS (it is the RESET line on many boards)
+    const direct = this.host.canDriveRts() && !opts.noRts;
     let rtsHeld = false;
     try {
       const version = await resyncBootloaderMenu(
@@ -626,8 +627,8 @@ export class SilabsTools {
    * Starts the application from the Gecko Bootloader menu ("2. run"). The port must be at the bootloader baud rate.
    * Throws a timeout when there is no menu and NoBootableApplicationError when the menu comes back.
    */
-  public async runApplication(): Promise<void> {
-    await this.resyncBootloader({ attempts: 2, timeoutMs: 1000 });
+  public async runApplication(opts: { noRts?: boolean } = {}): Promise<void> {
+    await this.resyncBootloader({ attempts: 2, timeoutMs: 1000, ...opts });
     this.logger("Bootloader menu: run application");
     await this.writeString("2"); // single byte: a newline would be one more menu input
     await sleep(2000);
@@ -642,9 +643,10 @@ export class SilabsTools {
   private async leaveBootloader(
     doReset: boolean,
     implyGate: boolean,
+    noRts: boolean = false,
   ): Promise<string | null> {
     try {
-      await this.runApplication();
+      await this.runApplication({ noRts });
       return null;
     } catch (e) {
       if (errText(e) === BL_QUERY_TIMEOUT) return null; // no menu
@@ -1154,7 +1156,7 @@ export class SilabsTools {
     this.disposeEzspClient();
     this.host.setRtsHold(true);
     await this.host.holdRts();
-    await sleep(300); // lets an RSTACK held back by CTS drain before the new client listens
+    await sleep(1500); // reopening the port may reset the chip (DTR/RTS): let it boot, and let a CTS-held RSTACK drain
     try {
       await this.newEzspClient().launchStandaloneBootloader();
     } finally {
@@ -1373,6 +1375,8 @@ export class SilabsTools {
     let blVersion = await this.leaveBootloader(doReset, implyGate);
     if (blVersion) return this.bootloaderOnlyResult(blVersion);
 
+    // Ask a running NCP at every plausible baud rate before resetting anything: pin reset may be dead on the board
+    // and the application may run at another baud rate than the selected one
     if (quickEzsp) {
       const found = await this.probeEzspWithoutReset(quickBauds);
       if (found) return found;
@@ -2617,6 +2621,8 @@ class EzspAshClient {
       this.pendingResponse = { seq, frameId, resolve, reject, timer };
     });
 
+    // writeDataFrame may throw (ACK timeout) and abandon this promise; dispose() would then reject it unhandled
+    responsePromise.catch(() => {});
     await this.writeDataFrame(frame);
     return responsePromise;
   }
