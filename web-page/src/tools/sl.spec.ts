@@ -43,6 +43,11 @@ class FakeChip {
   ashInBootloader = 0;
   blKeys = "";
   opened: string[] = [];
+  /** What follows the ACKed EOT; null: nothing. "split" sends the ACK and the status in separate chunks. */
+  uploadReply: string | null = "\r\nSerial upload complete\r\n\0";
+  uploadReplySplit = false;
+  startsXmodem = true;
+  private uploading = false;
   private held: Uint8Array[] = [];
   private listeners = new Set<(d: Uint8Array) => void>();
   private ackNum = 0;
@@ -92,10 +97,24 @@ class FakeChip {
   private receive(d: Uint8Array) {
     if (this.mode === "bl") {
       if (this.baud !== 115200) return;
+      if (this.uploading) {
+        if (d[0] !== 0x04) return this.send(Uint8Array.of(0x06));
+        this.uploading = false;
+        const tail = new TextEncoder().encode(this.uploadReply === null ? "" : this.uploadReply + MENU);
+        if (this.uploadReplySplit) {
+          this.send(Uint8Array.of(0x06));
+          if (tail.length) this.send(tail);
+        } else this.send(Uint8Array.from([0x06, ...tail]));
+        return;
+      }
       if (d.includes(0x7e)) this.ashInBootloader++;
       const key = new TextDecoder().decode(d);
       this.blKeys += key;
-      if (key === "2" && this.hasApp) this.mode = "app";
+      if (key === "1") {
+        if (!this.startsXmodem) return;
+        this.uploading = true;
+        this.send(Uint8Array.of(0x43));
+      } else if (key === "2" && this.hasApp) this.mode = "app";
       else if (/[23]/.test(key)) this.send(new TextEncoder().encode(MENU));
       return;
     }
@@ -232,6 +251,31 @@ test("SilabsTools with a mock chip", concurrent, async (t) => {
     assert.equal(r.firmwareType, "ezsp");
     assert.equal(chip.opened.findIndex((o) => o.endsWith("hw")), chip.opened.length - 2);
     assert.equal(chip.opened.at(-1), "115200");
+  });
+
+  for (const uploadReplySplit of [false, true]) {
+    it(`upload resolves on "complete" (status ${uploadReplySplit ? "after" : "with"} the ACK)`, async () => {
+      const { tools } = setup({ mode: "bl", uploadReplySplit });
+      await tools.flash(new Uint8Array(300));
+      await tools.runApplication();
+    });
+
+    it(`upload rejects on "aborted" (status ${uploadReplySplit ? "after" : "with"} the ACK)`, async () => {
+      const uploadReply = "\r\nSerial upload aborted\r\n\0\r\nfile error 0x\x0018\r\n";
+      const { tools } = setup({ mode: "bl", uploadReplySplit, uploadReply });
+      await assert.rejects(tools.flash(new Uint8Array(300)), /serial upload aborted/);
+      assert.equal(await tools.resyncBootloader(), "3.02.01"); // the menu is usable again
+    });
+  }
+
+  it("upload without a status is a failure, not a success", async () => {
+    const { tools } = setup({ mode: "bl", uploadReply: null });
+    await assert.rejects(tools.flash(new Uint8Array(300)), /upload status/);
+  });
+
+  it("upload that never starts rejects instead of hanging", async () => {
+    const { tools } = setup({ mode: "bl", startsXmodem: false });
+    await assert.rejects(tools.flash(new Uint8Array(300)), /did not start the XMODEM/);
   });
 
   await Promise.all(cases);

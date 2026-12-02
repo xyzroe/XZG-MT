@@ -203,6 +203,9 @@ export class NoBootableApplicationError extends Error {
 
 const BL_BAUD = 115200;
 const BL_QUERY_TIMEOUT = "Timeout waiting for bootloader version";
+const XMODEM_READY_TIMEOUT_MS = 5000; // `C` after menu option 1
+const UPLOAD_STATUS_TIMEOUT_MS = 5000; // "Serial upload complete" after the EOT was ACKed
+const MENU_AFTER_UPLOAD_MS = 1000; // the menu is printed right behind the status
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export type SlProbeResult = {
@@ -266,7 +269,6 @@ enum State {
   WAITING_XMODEM_READY = "waiting_xmodem_ready",
   XMODEM_UPLOADING = "xmodem_uploading",
   WAITING_UPLOAD_DONE = "waiting_upload_done",
-  UPLOAD_DONE = "upload_done",
 }
 
 export class SilabsTools {
@@ -274,7 +276,6 @@ export class SilabsTools {
   private buffer: Uint8Array = new Uint8Array(0);
   private state: State = State.WAITING_FOR_MENU;
   private version: string | null = null;
-  private uploadStatus: string | null = null;
   private ezspClient: EzspAshClient | null = null;
   private spinelClient: SpinelClient | null = null;
   private packetMonitorActive = false;
@@ -428,7 +429,7 @@ export class SilabsTools {
           break;
         }
 
-        // console.log("XMODEM ready, starting transfer");
+        this.clearXmodemTimeout();
         this.buffer = new Uint8Array(0);
         this.state = State.XMODEM_UPLOADING;
         this.xmodemSendChunkOrEOT();
@@ -440,14 +441,9 @@ export class SilabsTools {
           break;
         }
 
-        this.uploadStatus = match[1];
-        // console.log(`Upload status: ${this.uploadStatus}`);
-
         this.buffer = new Uint8Array(0);
-        this.state = State.UPLOAD_DONE;
-
-        // Try to detect menu immediately after upload
         this.state = State.WAITING_FOR_MENU;
+        this.finishUpload(match[1]);
       } else if (currentState === State.IN_MENU) {
         // In menu state, ignore spurious data
         this.buffer = new Uint8Array(0);
@@ -732,11 +728,31 @@ export class SilabsTools {
     this.xmodemSendChunkOrEOT();
   }
 
-  private xmodemAbort(error: Error): void {
+  private clearXmodemTimeout(): void {
     if (this.xmodemTimeout) {
       clearTimeout(this.xmodemTimeout);
       this.xmodemTimeout = null;
     }
+  }
+
+  /** The bootloader's verdict on the image: an ACKed EOT alone does not mean it was accepted. */
+  private finishUpload(status: string): void {
+    this.clearXmodemTimeout();
+    if (status !== "complete") {
+      this.xmodemAbort(new Error(`Bootloader reported: serial upload ${status}`));
+      return;
+    }
+    const resolve = this.xmodemResolve;
+    this.xmodemResolve = null;
+    this.xmodemReject = null;
+    if (resolve) setTimeout(resolve, MENU_AFTER_UPLOAD_MS);
+  }
+
+  private xmodemAbort(error: Error): void {
+    this.clearXmodemTimeout();
+    // Late bytes (the "aborted" text, the menu) must not be taken for XMODEM responses
+    this.state = State.WAITING_FOR_MENU;
+    this.buffer = new Uint8Array(0);
 
     if (this.xmodemReject) {
       this.xmodemReject(error);
@@ -751,10 +767,7 @@ export class SilabsTools {
     }
 
     // Clear timeout since we got a response
-    if (this.xmodemTimeout) {
-      clearTimeout(this.xmodemTimeout);
-      this.xmodemTimeout = null;
-    }
+    this.clearXmodemTimeout();
 
     const response = this.buffer[0];
     this.buffer = this.buffer.slice(1);
@@ -773,15 +786,15 @@ export class SilabsTools {
           );
         }
 
-        // Resolve promise after upload status is received
-        setTimeout(() => {
-          if (this.xmodemResolve) {
-            this.xmodemResolve();
-            this.xmodemResolve = null;
-            this.xmodemReject = null;
-          }
-        }, 1000);
-
+        this.xmodemTimeout = setTimeout(
+          () =>
+            this.xmodemAbort(
+              new Error("Timeout waiting for the bootloader upload status"),
+            ),
+          UPLOAD_STATUS_TIMEOUT_MS,
+        );
+        // The status may have arrived in the same chunk as the ACK
+        this.dataReceived(new Uint8Array(0));
         return;
       }
 
@@ -856,14 +869,19 @@ export class SilabsTools {
           //console.log(`Starting XMODEM upload: ${this.xmodemTotalChunks} chunks`);
           // Select upload option (option 1)
           this.state = State.WAITING_XMODEM_READY;
+          this.xmodemTimeout = setTimeout(
+            () =>
+              this.xmodemAbort(
+                new Error("Bootloader did not start the XMODEM transfer"),
+              ),
+            XMODEM_READY_TIMEOUT_MS,
+          );
           await this.writeString("1");
-
-          // Wait for XMODEM ready 'C' character
-          await sleep(500);
 
           // Note: xmodemSendChunkOrEOT will be called when state changes to XMODEM_UPLOADING
           // This happens in dataReceived when we detect the 'C' character
         } catch (error) {
+          this.clearXmodemTimeout();
           reject(error);
         }
       })();
