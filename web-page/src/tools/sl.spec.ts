@@ -36,6 +36,10 @@ class FakeChip {
   app: "ezsp" | "cpc" | "spinel" | "router" = "ezsp";
   ignoreRst = 0;
   rstackReason = 0x0b;
+  /** ms from RST to RSTACK. Bytes received meanwhile wait in the UART and are handled after the boot. */
+  bootMs = 0;
+  private booting = false;
+  private uart: Uint8Array[] = [];
 
   baud = 115200;
   rts = false;
@@ -107,6 +111,7 @@ class FakeChip {
   }
 
   private receive(d: Uint8Array) {
+    if (this.booting) return void this.uart.push(d);
     if (this.mode === "bl") {
       if (this.baud !== 115200) return;
       if (this.uploading) {
@@ -146,7 +151,14 @@ class FakeChip {
         return;
       }
       this.ackNum = this.frmNum = 0;
-      this.send(ashFrame([0xc1, 0x02, this.rstackReason]));
+      const rstack = ashFrame([0xc1, 0x02, this.rstackReason]);
+      if (!this.bootMs) return this.send(rstack);
+      this.booting = true;
+      setTimeout(() => {
+        this.booting = false;
+        this.send(rstack);
+        for (const q of this.uart.splice(0)) this.receive(q);
+      }, this.bootMs);
     } else if ((control & 0x80) === 0) {
       const req = raw.slice(1, -2).map((b, i) => b ^ prbs[i]);
       this.ackNum = ((control >> 4) + 1) & 7;
@@ -189,6 +201,13 @@ test("SilabsTools with a mock chip", concurrent, async (t) => {
     const r = await tools.getApplicationVersion(400);
     assert.equal(chip.rstCount, 3);
     assert.equal(r.deviceModel, "TEST TEST");
+  });
+
+  it("a chip that boots in 1.5 s is reset once and detected (SLZB-07MG24, #116)", async () => {
+    const { chip, tools } = setup({ bootMs: 1510 });
+    const r = await tools.probe("ezsp", 115200, false, true);
+    assert.equal(r.firmwareType, "ezsp");
+    assert.equal(chip.rstCount, 1);
   });
 
   it("the same EZSP client sends RST again after a timeout (shared scan client)", async () => {
