@@ -1,3 +1,7 @@
+## v0.4.3
+
+- fix(silabs): wait for slow EZSP boot, no default chip family, no pin reset on no-pins boards (#126) by @xyzroe
+
 ## v0.4.2
 
 - fix(silabs): align probe/flash with universal-silabs-flasher (upload status, idle lines, SLZB-07 preset, simpler probe) (#116) (#125) by @xyzroe
