@@ -3,9 +3,6 @@
 /** Shown instead of a guessed model when the chip family cannot be read (bootloader menu has no part number). */
 export const SL_CHIP_UNKNOWN = "EFR32 (unknown)";
 
-/** Model assumed for application-level probes that did not report a board string (legacy default). */
-export const SL_CHIP_DEFAULT_APP = "EFR32MG21";
-
 const BANNER_RE = /(?:Gecko|\w+\s*Serial)\s+Bootloader\s+v([0-9]+(?:\.[0-9]+)*)/i;
 const PROMPT_RE = /(?:^|[\r\n])BL ?> ?/i;
 
@@ -24,7 +21,7 @@ export function parseBootloaderBanner(data: Uint8Array | string): string | null 
 /** Chip model to show in the UI for a probe result. */
 export function slChipFromProbe(result: { deviceModel?: string; bootloaderOnly?: boolean }): string {
   if (result.bootloaderOnly) return SL_CHIP_UNKNOWN;
-  return result.deviceModel ?? SL_CHIP_DEFAULT_APP;
+  return result.deviceModel ?? SL_CHIP_UNKNOWN;
 }
 
 /**

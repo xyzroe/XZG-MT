@@ -45,7 +45,7 @@ test("legacy 'Serial Bootloader' banner is accepted", () => {
 test("bootloader-only result never claims a chip model", () => {
   assert.equal(slChipFromProbe({ bootloaderOnly: true, deviceModel: "EFR32MG21" }), SL_CHIP_UNKNOWN);
   assert.equal(slChipFromProbe({ deviceModel: "Acme Stick" }), "Acme Stick");
-  assert.equal(slChipFromProbe({}), "EFR32MG21");
+  assert.equal(slChipFromProbe({}), SL_CHIP_UNKNOWN);
 });
 
 // minimal GBL: header tag + one PROG_LZ4 tag whose body starts with the flash address

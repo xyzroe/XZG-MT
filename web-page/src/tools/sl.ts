@@ -1300,7 +1300,7 @@ export class SilabsTools {
   ): Promise<{ version: string; deviceModel?: string }> {
     switch (type) {
       case "ezsp": {
-        const { version, deviceModel } = await this.getApplicationVersion(2500);
+        const { version, deviceModel } = await this.getApplicationVersion();
         return { version: `${version} (ZB Coordinator)`, deviceModel };
       }
       case "cpc":
@@ -1499,7 +1499,9 @@ class EzspAshClient {
   constructor(
     link: Link,
     logger: (msg: string) => void,
-    private readonly readyTimeoutMs = 4000,
+    // RST is repeated at half of it: that must stay well above the chip boot time (1.5 s on SLZB-07MG24), or the
+    // repeated RST resets the chip again right after its RSTACK
+    private readonly readyTimeoutMs = 5000,
   ) {
     this.link = link;
     this.logger = logger;

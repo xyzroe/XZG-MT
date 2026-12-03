@@ -896,15 +896,18 @@ btnSilabsEui64Check?.addEventListener("click", async () => {
   btnSilabsEui64Check!.disabled = true;
   try {
     // Network init leaves the NCP running a network until its next reset
-    await performReset();
-    await sleep(1000);
+    // Without reset pins the ASH RST of the new EZSP client resets the chip
+    if (currentSlBoard() !== "no-pins") {
+      await performReset();
+      await sleep(1000);
+    }
     const result = await sl_tools.checkEui64Mismatch(
       (nodeEui64, trustCenterEui64) =>
         window.confirm(
           `EUI64 mismatch: node ${nodeEui64}, Trust Center ${trustCenterEui64}.\n\nRewrite the Trust Center token with the node EUI64? Back up the NVM3 tokens first.`,
         ),
     );
-    if (result === "fixed") {
+    if (result === "fixed" && currentSlBoard() !== "no-pins") {
       await performReset();
       log("Device reset after the EUI64 repair");
     }
@@ -3033,8 +3036,11 @@ async function ieeeReadSecondary(): Promise<string> {
   } else if (family === "sl") {
     if (!sl_tools) throw new Error("SilabsTools not initialized");
 
-    await performReset();
-    await sleep(1000);
+    // Without reset pins the ASH RST of the new EZSP client resets the chip
+    if (currentSlBoard() !== "no-pins") {
+      await performReset();
+      await sleep(1000);
+    }
 
     // Ensure Silabs tool is ready
     // Read the secondary IEEE address from SiLabs chip
