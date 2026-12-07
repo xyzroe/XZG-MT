@@ -1,3 +1,7 @@
+## v0.4.4
+
+- feat(silabs): ZBT-2 preset, enter the bootloader through the ESP32-S3 bridge command mode (#92) (#127) by @xyzroe
+
 ## v0.4.3
 
 - fix(silabs): wait for slow EZSP boot, no default chip family, no pin reset on no-pins boards (#126) by @xyzroe
