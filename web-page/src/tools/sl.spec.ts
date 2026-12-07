@@ -359,3 +359,23 @@ test("SilabsTools with a mock chip", concurrent, async (t) => {
 
   await Promise.all(cases);
 });
+
+test("ZBT-2 bridge entry: 150, 300, 1200 baud, BZ at the last one, then the settle rate", async () => {
+  const { SilabsTools, ZBT2_TRIGGER_BAUDS, ZBT2_SETTLE_BAUD } = await import("./sl");
+  assert.deepEqual(ZBT2_TRIGGER_BAUDS, [150, 300, 1200]);
+  const events: string[] = [];
+  const link: any = {
+    onData: () => {},
+    offData: () => {},
+    write: async (d: Uint8Array) => void events.push("w:" + new TextDecoder().decode(d)),
+  };
+  const host: any = {
+    changeBaud: async (b: number) => void events.push("b:" + b),
+    canDriveRts: () => true,
+    setIdleLines: async () => {},
+    makeReset: async () => {},
+  };
+  const t = new SilabsTools(link, host);
+  await t.enterBootloaderViaEsp32Bridge("BZ");
+  assert.deepEqual(events, ["b:150", "b:300", "b:1200", "w:BZ", "b:" + ZBT2_SETTLE_BAUD]);
+});

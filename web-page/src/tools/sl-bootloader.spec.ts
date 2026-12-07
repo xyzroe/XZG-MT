@@ -212,3 +212,48 @@ test("bootloader entry: total failure restores pins and the selected baud", asyn
   assert.equal(st.restored, 1);
   assert.equal(st.baud, 230400);
 });
+
+test("ZBT-2: bridge entry is tried first and a working one skips pin/EZSP entry", async () => {
+  const st = { baud: 0, inBl: false, bridge: 0, pins: 0 };
+  const r = await enterSilabsBootloader({
+    setBaud: async (b) => void (st.baud = b),
+    query: async () => {
+      if (!st.inBl || st.baud !== 115200) throw new Error("Timeout waiting for bootloader version");
+      return "1";
+    },
+    bridgeEntry: async () => {
+      st.bridge++;
+      if (st.bridge === 2) st.inBl = true; // first attempt silent, second works
+    },
+    pinEntries: [async () => void st.pins++],
+    restorePins: () => {},
+    appBauds: [460800, 115200],
+    log: () => {},
+  });
+  assert.deepEqual(r, { pinEntry: null });
+  assert.equal(st.bridge, 2);
+  assert.equal(st.pins, 0);
+});
+
+test("ZBT-2: a silent bridge is retried 3 times, then the usual fallbacks run", async () => {
+  const st = { bridge: 0, launched: 0, inBl: false, baud: 0 };
+  const r = await enterSilabsBootloader({
+    setBaud: async (b) => void (st.baud = b),
+    query: async () => {
+      if (!st.inBl || st.baud !== 115200) throw new Error("Timeout waiting for bootloader version");
+      return "1";
+    },
+    bridgeEntry: async () => void st.bridge++,
+    pinEntries: [],
+    restorePins: () => {},
+    ezspLaunch: async () => {
+      st.launched++;
+      st.inBl = true;
+    },
+    appBauds: [460800],
+    log: () => {},
+  });
+  assert.deepEqual(r, { pinEntry: null });
+  assert.equal(st.bridge, 3);
+  assert.equal(st.launched, 1);
+});
