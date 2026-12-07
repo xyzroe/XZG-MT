@@ -196,6 +196,8 @@ export interface SlEntryDeps {
   setBaud: (baud: number) => Promise<void>;
   /** Looks for the bootloader menu at the current baud rate, rejects when it does not answer. */
   query: () => Promise<string>;
+  /** ZBT-2: enters the bootloader through the ESP32-S3 bridge command mode ("BZ"); tried up to 3 times. */
+  bridgeEntry?: () => Promise<void>;
   /** Pin sequences to try in order. */
   pinEntries: Array<() => Promise<void>>;
   /** Restores the invert/gate settings changed by pinEntries. */
@@ -224,6 +226,19 @@ export async function enterSilabsBootloader(deps: SlEntryDeps): Promise<{ pinEnt
   if (await menuAnswers()) {
     deps.log("Bootloader menu already answering, skipping entry");
     return { pinEntry: null };
+  }
+  if (deps.bridgeEntry) {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        await deps.bridgeEntry();
+        await deps.setBaud(115200);
+      } catch (e) {
+        deps.log(`ZBT-2 bridge entry ${attempt}/3 failed: ${errorText(e)}`);
+        continue;
+      }
+      if (await menuAnswers()) return { pinEntry: null };
+      deps.log(`Bootloader menu silent after ZBT-2 bridge entry ${attempt}/3`);
+    }
   }
   for (let i = 0; i < deps.pinEntries.length; i++) {
     try {

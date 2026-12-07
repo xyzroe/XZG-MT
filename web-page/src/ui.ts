@@ -23,6 +23,8 @@ export const implyGateToggle = document.getElementById("implyGateToggle") as HTM
 export const invertLevel = document.getElementById("invertLevel") as HTMLInputElement | null;
 export const bootloaderOnlyToggle = document.getElementById("bootloaderOnlyToggle") as HTMLInputElement | null;
 export const slNoPinsToggle = document.getElementById("slNoPinsToggle") as HTMLInputElement | null;
+export const slZbt2Toggle = document.getElementById("slZbt2Toggle") as HTMLInputElement | null;
+const slZbt2Wrap = document.getElementById("slZbt2Wrap") as HTMLElement | null;
 const slNoPinsWrap = document.getElementById("slNoPinsWrap") as HTMLElement | null;
 const bootloaderOnlyWrap = document.getElementById("bootloaderOnlyWrap") as HTMLElement | null;
 
@@ -236,7 +238,14 @@ rstUrlInput?.addEventListener("change", saveCtrlSettings);
 baudUrlInput?.addEventListener("change", saveCtrlSettings);
 invertLevel?.addEventListener("change", saveCtrlSettings);
 implyGateToggle?.addEventListener("change", saveCtrlSettings);
-slNoPinsToggle?.addEventListener("change", saveCtrlSettings);
+slNoPinsToggle?.addEventListener("change", () => {
+  if (slNoPinsToggle.checked && slZbt2Toggle) slZbt2Toggle.checked = false;
+  saveCtrlSettings();
+});
+slZbt2Toggle?.addEventListener("change", () => {
+  if (slZbt2Toggle.checked && slNoPinsToggle) slNoPinsToggle.checked = false;
+  saveCtrlSettings();
+});
 bridgeHostInput?.addEventListener("input", scheduleBridgeRefresh);
 bridgePortInput?.addEventListener("input", scheduleBridgeRefresh);
 findBaudToggle?.addEventListener("change", saveCtrlSettings);
@@ -449,6 +458,7 @@ function resetToDefaultUI() {
     { el: invertLevelWrap, show: true },
     { el: bootloaderOnlyWrap, show: false },
     { el: slNoPinsWrap, show: false },
+    { el: slZbt2Wrap, show: false },
     // Buttons - default: basic visible
     { el: readFlashBtn, show: true },
     { el: resetDebugBtn, show: false },
@@ -507,6 +517,7 @@ export function updateUIForFamily() {
       { el: silabsToolsSection, show: true },
       { el: slRecoveryHelp, show: true },
       { el: slNoPinsWrap, show: true },
+      { el: slZbt2Wrap, show: true },
       { el: flashSizeWrap, show: false },
       { el: ieeeMacWrap, show: false },
       { el: flashOptionsWrap, show: false },
@@ -625,7 +636,7 @@ monitorOnlyToggle?.addEventListener("change", () => {
 // Monitor mode sends no commands, so the control-line options and Auto BSL do not apply
 function applyMonitorLock() {
   const locked = !!monitorOnlyToggle?.checked || !!activeConnection;
-  for (const toggle of [findBaudToggle, implyGateToggle, invertLevel, bootloaderOnlyToggle, autoBslToggle, slNoPinsToggle]) {
+  for (const toggle of [findBaudToggle, implyGateToggle, invertLevel, bootloaderOnlyToggle, autoBslToggle, slNoPinsToggle, slZbt2Toggle]) {
     if (toggle) toggle.disabled = locked;
   }
 }

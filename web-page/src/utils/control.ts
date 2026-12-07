@@ -80,14 +80,20 @@ export function deriveControlConfig(meta: {
  *   transistors, and bridges that use RTS as flow-control CTS let the chip transmit. serialx / universal-silabs-flasher
  *   open every port this way.
  * - "direct": RTS is RESET and DTR is BOOT. Both released, because asserted lines would hold the chip in reset.
+ * - "zbt2": Home Assistant Connect ZBT-2. An ESP32-S3 USB bridge sits in front of the EFR32 and owns RESET/BOOT.
+ *   DTR/RTS are ignored; the bootloader is entered with the bridge command mode (baud rates 150, 300, 1200, then "BZ").
+ *   Everything else behaves like "no-pins".
  * - "no-pins": SMLIGHT SLZB-07 family. RESET/BOOT hang on GPIO 4/5 of the CP210x, which Web Serial cannot drive, and
  *   RTS is flow control. Both asserted; pin entry and pin resets are skipped. It is a UI preset because the USB ID
  *   (10c4:ea60) is the generic CP210x one and Web Serial does not report the product name.
  */
-export type SlBoard = "direct" | "gated" | "no-pins";
+export type SlBoard = "direct" | "gated" | "no-pins" | "zbt2";
 
-export const slBoardType = (implyGate: boolean, noPins = false): SlBoard =>
-  noPins ? "no-pins" : implyGate ? "gated" : "direct";
+export const slBoardType = (implyGate: boolean, noPins = false, zbt2 = false): SlBoard =>
+  zbt2 ? "zbt2" : noPins ? "no-pins" : implyGate ? "gated" : "direct";
+
+/** Boards whose reset/boot pins a browser cannot drive: "no-pins" and "zbt2" */
+export const hasNoPins = (board: SlBoard) => board === "no-pins" || board === "zbt2";
 
 export const idlesAsserted = (board: SlBoard) => board !== "direct";
 

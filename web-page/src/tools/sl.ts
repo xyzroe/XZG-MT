@@ -16,6 +16,7 @@ import {
   setIdleLines,
   slBoardType,
   type SlBoard,
+  hasNoPins,
 } from "../utils/control";
 import {
   resyncBootloaderMenu,
@@ -261,6 +262,10 @@ enum State {
   XMODEM_UPLOADING = "xmodem_uploading",
   WAITING_UPLOAD_DONE = "waiting_upload_done",
 }
+
+/** Baud rates that open the command mode of the Nabu Casa ESP32-S3 bridge (universal-silabs-flasher Zbt2Flasher). */
+export const ZBT2_TRIGGER_BAUDS = [150, 300, 1200];
+export const ZBT2_SETTLE_BAUD = 57600;
 
 export class SilabsTools {
   private link: Link;
@@ -1108,6 +1113,28 @@ export class SilabsTools {
     await sleep(1500); // bootloader boot
   }
 
+  /**
+   * Enters the Gecko Bootloader of a Home Assistant Connect ZBT-2 through the command mode of its ESP32-S3 USB bridge
+   * (same trigger as universal-silabs-flasher Zbt2Flasher): the host opens the port at 150, 300 and 1200 baud in turn,
+   * then writes "BZ" at the last one; the bridge pulses RESET with BOOT held low. The bridge sometimes loses its UART
+   * divider when it goes from low to high rates, so a settle rate (57600) is used in between.
+   */
+  public async enterBootloaderViaEsp32Bridge(command: "BZ" | "RE" = "BZ"): Promise<void> {
+    this.disposeEzspClient();
+    for (const baud of ZBT2_TRIGGER_BAUDS) {
+      await this.host.changeBaud(baud);
+      await sleep(100);
+      if (baud === ZBT2_TRIGGER_BAUDS[ZBT2_TRIGGER_BAUDS.length - 1]) {
+        this.logger(`ZBT-2 bridge: command ${command}`);
+        await this.writeString(command);
+      }
+    }
+    await sleep(500);
+    await this.host.changeBaud(ZBT2_SETTLE_BAUD);
+    await sleep(100);
+    await sleep(1500); // bootloader boot (RESET pulse + 500 ms in the bridge)
+  }
+
   public dispose(): void {
     this.ezspClient?.dispose();
     this.spinelClient?.dispose();
@@ -1255,7 +1282,7 @@ export class SilabsTools {
     implyGate: boolean = true,
     baudrateCandidates: number[] = [115200, 460800, 230400],
   ): Promise<SlProbeResult> {
-    if (this.board === "no-pins") doReset = false;
+    if (hasNoPins(this.board)) doReset = false;
     else this.board = slBoardType(implyGate);
 
     // The bootloader check comes after the only reset and before any ASH byte: in the menu those act as commands

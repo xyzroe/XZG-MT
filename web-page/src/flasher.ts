@@ -47,6 +47,7 @@ import {
   makeReset,
   idlesAsserted,
   slBoardType,
+  hasNoPins,
 } from "./utils/control";
 import { httpGetWithFallback, saveToFile } from "./utils/http";
 import { crc32 as computeCrc32 } from "./utils/crc";
@@ -135,6 +136,7 @@ import {
   autoBslToggle,
   implyGateToggle,
   slNoPinsToggle,
+  slZbt2Toggle,
   findBaudToggle,
   multiFilesContainer,
   updateUIForFamily,
@@ -897,7 +899,7 @@ btnSilabsEui64Check?.addEventListener("click", async () => {
   try {
     // Network init leaves the NCP running a network until its next reset
     // Without reset pins the ASH RST of the new EZSP client resets the chip
-    if (currentSlBoard() !== "no-pins") {
+    if (!hasNoPins(currentSlBoard())) {
       await performReset();
       await sleep(1000);
     }
@@ -907,7 +909,7 @@ btnSilabsEui64Check?.addEventListener("click", async () => {
           `EUI64 mismatch: node ${nodeEui64}, Trust Center ${trustCenterEui64}.\n\nRewrite the Trust Center token with the node EUI64? Back up the NVM3 tokens first.`,
         ),
     );
-    if (result === "fixed" && currentSlBoard() !== "no-pins") {
+    if (result === "fixed" && !hasNoPins(currentSlBoard())) {
       await performReset();
       log("Device reset after the EUI64 repair");
     }
@@ -1804,6 +1806,8 @@ function loadCtrlSettings() {
 
     if (slNoPinsToggle)
       slNoPinsToggle.checked = localStorage.getItem("slNoPins") === "1";
+    if (slZbt2Toggle)
+      slZbt2Toggle.checked = localStorage.getItem("slZbt2") === "1";
 
     const findBaudValue = localStorage.getItem("findBaud");
     if (findBaudToggle && findBaudValue !== null)
@@ -1852,6 +1856,8 @@ export function saveCtrlSettings() {
       localStorage.setItem("implyGate", implyGateToggle.checked ? "1" : "0");
     if (slNoPinsToggle)
       localStorage.setItem("slNoPins", slNoPinsToggle.checked ? "1" : "0");
+    if (slZbt2Toggle)
+      localStorage.setItem("slZbt2", slZbt2Toggle.checked ? "1" : "0");
     if (findBaudToggle)
       localStorage.setItem("findBaud", findBaudToggle.checked ? "1" : "0");
     if (bitrateInput)
@@ -2110,7 +2116,7 @@ async function performReset(): Promise<void> {
     return;
   }
 
-  if (getSelectedFamily() === "sl" && currentSlBoard() === "no-pins")
+  if (getSelectedFamily() === "sl" && hasNoPins(currentSlBoard()))
     throw new Error("this board has no reset pin that a browser can drive");
 
   //const auto = !!autoBslToggle?.checked; // same toggle governs whether to use sequences
@@ -2184,6 +2190,7 @@ const currentSlBoard = () =>
   slBoardType(
     implyGateToggle?.checked ?? false,
     slNoPinsToggle?.checked ?? false,
+    slZbt2Toggle?.checked ?? false,
   );
 
 /** Brings a Silabs chip to the bootloader menu at 115200 baud (shared by chip info and flashing). */
@@ -2198,12 +2205,14 @@ async function enterSlBootloader(tryAllPinModes: boolean): Promise<void> {
     tools.setBoard(currentSlBoard());
   };
   tools.setBoard(currentSlBoard());
-  const noPins = currentSlBoard() === "no-pins";
+  const noPins = hasNoPins(currentSlBoard());
+  const zbt2 = currentSlBoard() === "zbt2";
   const pinModes: Array<[boolean, boolean]> = [];
   if (!noPins) pinModes.push([invert, gate]);
   if (!noPins && tryAllPinModes)
     pinModes.push([!invert, gate], [invert, !gate], [!invert, !gate]);
   const { pinEntry } = await enterSilabsBootloader({
+    bridgeEntry: zbt2 ? () => tools.enterBootloaderViaEsp32Bridge("BZ") : undefined,
     setBaud: (baud) => tools.setBaud(baud),
     query: () => tools.resyncBootloader({ attempts: 2, timeoutMs: 1500 }),
     pinEntries: pinModes.map(([inv, imply], i) => async () => {
@@ -2231,7 +2240,7 @@ async function startSlApplication(): Promise<void> {
   try {
     await sl_tools.runApplication();
   } catch (e: any) {
-    if (currentSlBoard() === "no-pins") throw e;
+    if (hasNoPins(currentSlBoard())) throw e;
     log(
       `Bootloader "run" failed (${e?.message || String(e)}), using a pin reset`,
     );
@@ -2614,7 +2623,7 @@ async function runConnectSequence(): Promise<void> {
         chipReadSuccess = true;
       } catch {
         log(
-          'The bootloader did not answer. SMLIGHT SLZB-07: enable the SLZB-07 option and reconnect. Other boards: check "Imply gate" and "Invert levels", or press "Enter BSL" to try all combinations.',
+          'The bootloader did not answer. SMLIGHT SLZB-07 / Home Assistant Connect ZBT-2: enable the matching board option and reconnect. Other boards: check "Imply gate" and "Invert levels", or press "Enter BSL" to try all combinations.',
         );
       }
     }
@@ -3037,7 +3046,7 @@ async function ieeeReadSecondary(): Promise<string> {
     if (!sl_tools) throw new Error("SilabsTools not initialized");
 
     // Without reset pins the ASH RST of the new EZSP client resets the chip
-    if (currentSlBoard() !== "no-pins") {
+    if (!hasNoPins(currentSlBoard())) {
       await performReset();
       await sleep(1000);
     }
