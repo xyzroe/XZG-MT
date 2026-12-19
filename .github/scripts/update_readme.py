@@ -139,6 +139,32 @@ def update_section(content, section_name, counts, repo_counts, repo_header, down
     
     return content[:section_start] + section_content + content[section_end:]
 
+NOTES_HEADER = "## 📝 Firmware notes"
+NOTES_SECTION = NOTES_HEADER + """
+
+Every entry in `ti/manifest.json` must have non-empty `notes` (the web app shows them behind the info button):
+
+- either a raw markdown URL (`https://raw.githubusercontent.com/.../*.md`, e.g. the upstream `CHANGELOG.md` at the release tag), which the app fetches and renders,
+- or markdown text (title, short changelog, links).
+
+Set the notes in `ti/task.json` with the optional `"notes"` key of a task: the pipeline writes them to every firmware file produced by that task (overwriting the manifest). Tasks without `"notes"` keep the notes already in the manifest. For firmwares published only in a feedback discussion (no tagged release yet), copy the changelog from the discussion into markdown text and link the discussion; once a tagged release with a `CHANGELOG.md` exists, switch the notes to the raw `CHANGELOG.md` URL at that tag.
+
+"""
+
+
+def update_notes_section(content):
+    """Insert or refresh the firmware notes section (before Directory Structure)."""
+    start = content.find(NOTES_HEADER)
+    if start != -1:
+        nxt = re.search(r"\n## ", content[start + 1:])
+        end = start + 1 + nxt.start() + 1 if nxt else len(content)
+        return content[:start] + NOTES_SECTION + content[end:]
+    anchor = content.find("## 🗂 Directory Structure")
+    if anchor == -1:
+        return content.rstrip("\n") + "\n\n" + NOTES_SECTION
+    return content[:anchor] + NOTES_SECTION + content[anchor:]
+
+
 def update_readme():
     readme_path = "README.md"
     if not os.path.exists(readme_path):
@@ -179,6 +205,8 @@ def update_readme():
         sl_downloaded = get_sl_downloaded_sources()
         content = update_section(content, "💚 Sl", sl_counts, sl_repos, "Indexed from:", sl_downloaded)
         print(f"Sl Counts: {sl_counts}")
+
+    content = update_notes_section(content)
 
     with open(readme_path, "w") as f:
         f.write(content)

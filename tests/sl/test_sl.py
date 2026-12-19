@@ -4,7 +4,10 @@ import importlib.util
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
+
+import warnings
 
 import pytest
 
@@ -145,7 +148,13 @@ def _git(*args):
 def base_ref():
     ref = os.environ.get("BASE_REF") or "origin/fw_files"
     if _git("rev-parse", "--verify", "--quiet", ref + "^{commit}").returncode != 0:
-        pytest.skip(f"base ref {ref} not available")
+        msg = (f"base ref {ref} not available: preservation tests NOT run "
+               f"(git fetch origin fw_files, or set BASE_REF)")
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            pytest.fail(msg + " - required in CI")
+        warnings.warn(msg)
+        print(f"WARNING: {msg}", file=sys.stderr)
+        pytest.skip(msg)
     return ref
 
 
