@@ -298,5 +298,77 @@
   {
     "type": "router",
     "link": "https://github.com/jethome-ru/zigbee-firmware/raw/refs/heads/master/ti/router/cc2538_cc2592/jh_2538_router_20210310.zip"
+  },
+  {
+    "type": "coordinator",
+    "link": "https://github.com/user-attachments/files/36269046/CC1352P2_CC2652P_launchpad_coordinator_20261207.zip"
+  },
+  {
+    "type": "coordinator",
+    "link": "https://github.com/user-attachments/files/36269049/CC1352P2_CC2652P_other_coordinator_20261207.zip"
+  },
+  {
+    "type": "coordinator",
+    "link": "https://github.com/user-attachments/files/36269050/CC1352P7_coordinator_20261207.zip"
+  },
+  {
+    "type": "coordinator",
+    "link": "https://github.com/user-attachments/files/36269052/CC2652R_coordinator_20261207.zip"
+  },
+  {
+    "type": "coordinator",
+    "link": "https://github.com/user-attachments/files/36269053/CC2652R7_coordinator_20261207.zip"
+  },
+  {
+    "type": "coordinator",
+    "link": "https://github.com/user-attachments/files/36269054/CC2652RB_coordinator_20261207.zip"
+  },
+  {
+    "type": "coordinator",
+    "link": "https://github.com/user-attachments/files/36269055/CC2674P10_coordinator_20261207.zip"
+  },
+  {
+    "type": "coordinator",
+    "link": "https://github.com/egony/cc2652p_E72-2G4M20S1E/raw/refs/heads/master/firmware/coordinator/znp_CC1352P_E72_20261211.zip"
+  },
+  {
+    "type": "coordinator",
+    "link": "https://github.com/egony/cc2652p_cc1352p_RF-STAR/raw/refs/heads/main/firmware/coordinator/znp_CC1352P_RFS_20261212.zip"
+  },
+  {
+    "type": "coordinator",
+    "link": "https://github.com/egony/cc2652p7_RF-STAR/raw/refs/heads/main/firmware/coordinator/znp_CC1352P7_RFS_20261212.zip"
+  },
+  {
+    "type": "coordinator",
+    "link": "https://github.com/egony/cc2674p10_Ebyte/raw/refs/heads/main/firmware/coordinator/znp_CC2674P10_E72_20261212.zip"
+  },
+  {
+    "type": "router",
+    "link": "https://github.com/user-attachments/files/36269125/CC1352P2_CC2652P_launchpad_router_20261207.zip"
+  },
+  {
+    "type": "router",
+    "link": "https://github.com/user-attachments/files/36269126/CC1352P2_CC2652P_other_router_20261207.zip"
+  },
+  {
+    "type": "router",
+    "link": "https://github.com/user-attachments/files/36269127/CC1352P7_router_20261207.zip"
+  },
+  {
+    "type": "router",
+    "link": "https://github.com/user-attachments/files/36269128/CC2652R_router_20261207.zip"
+  },
+  {
+    "type": "router",
+    "link": "https://github.com/user-attachments/files/36269129/CC2652R7_router_20261207.zip"
+  },
+  {
+    "type": "router",
+    "link": "https://github.com/user-attachments/files/36269130/CC2652RB_router_20261207.zip"
+  },
+  {
+    "type": "router",
+    "link": "https://github.com/user-attachments/files/36269131/CC2674P10_router_20261207.zip"
   }
 ]
