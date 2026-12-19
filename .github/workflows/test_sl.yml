@@ -1,0 +1,41 @@
+name: Test SL FW data
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    branches:
+      - fw_files
+    paths:
+      - "sl/**"
+      - ".github/scripts/process_sl.py"
+      - "tests/sl/**"
+      - ".github/workflows/test_sl.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repo
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.x'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install requests pytest
+
+    - name: Run SL static and unit tests
+      env:
+        BASE_REF: origin/${{ github.base_ref || 'fw_files' }}
+      run: python -m pytest tests/sl -v
+

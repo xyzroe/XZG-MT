@@ -98,79 +98,43 @@ def append_date_to_filename(filepath, date_str):
 def get_creation_date(filepath):
     return datetime.fromtimestamp(os.path.getmtime(filepath)).strftime('%Y%m%d')
 
-with open("ti/task.json", "r") as f:
-    print("⬇️ Downloading files...")
-    tasks = json.load(f)
-    for task in tasks:
-        dir_path = os.path.join("ti", task["type"])
-        os.makedirs(dir_path, exist_ok=True)
-        download_and_extract(task["link"], dir_path)
 
-print("📝 Updating filenames...")
-for root, dirs, files in os.walk("ti"):
-    for file in files:
-        if file.endswith(".hex"):
-            # print(file)
-            hex_path = os.path.join(root, file)
-            name, ext = os.path.splitext(file)
-            # Check if filename ends with a date
-            if not re.search(r'_\d{8}$', name):
-                date_str = find_date_in_filename(name)
-                # print(date_str)
-                # print(file)
-                if date_str == None:
-                    corresponding_hex = hex_path[:-4] + ".hex"
-                    if os.path.exists(corresponding_hex):
-                        date_str = get_creation_date(corresponding_hex)
-                if date_str:
-                    new_hex_path = append_date_to_filename(hex_path, date_str)
-                    file = os.path.basename(new_hex_path)
-                    print(file + ' renamed - ' + new_hex_path)
-            # else:
-            #     print('OK')
+# Order matters: the first key found in the file name wins
+# (e.g. "2652R7_" must be checked before "2652R_").
+chip_mapping = {
+    "CC2652P_launchpad": "CC2652P2_launchpad",
+    "1352P_RFS": "CC2652P2_launchpad",
+    "2652P_RFS": "CC2652P2_launchpad",
+    "CC2652PSIP": "CC2652P2_launchpad",
+    "SonoffZBPro": "CC2652P2_launchpad",
+    "2652P_other": "CC2652P2_other",
+    "1352P_E72": "CC2652P2_other",
+    "2652P_E72": "CC2652P2_other",
+    "1352P7": "CC2652P7",
+    "2674P10": "CC2674P10",
+    "2652RB_": "CC2652RB",
+    "2538": "CC2538",
+    "2652R7_": "CC2652R7",
+    "2652R_": "CC2652R",
+}
 
-print("📄 Updating manifest...")
-for root, dirs, files in os.walk("ti"):
-    for file in files:
-        if file.endswith(".hex"):
-            #print(file)
-            hex_path = os.path.join(root, file)
-            # Extract chip and version from the file name
-            parts = file.split("_")
-            chip_mapping = {
-                "CC2652P_launchpad": "CC2652P2_launchpad",
-                "1352P_RFS": "CC2652P2_launchpad",
-                "2652P_RFS": "CC2652P2_launchpad",
-                "CC2652PSIP": "CC2652P2_launchpad",
-                "SonoffZBPro": "CC2652P2_launchpad",
-                "2652P_other": "CC2652P2_other",
-                "1352P_E72": "CC2652P2_other",
-                "2652P_E72": "CC2652P2_other",
-                "1352P7": "CC2652P7",
-                "2674P10": "CC2674P10",
-                "2652RB_": "CC2652RB",
-                "2538": "CC2538",
-                "2652R7_": "CC2652R7",
-                "2652R_": "CC2652R",
-            }
 
-            current_chip = "_".join(
-                parts[:-1]
-            )  # Chip is everything before the date part
+def resolve_chip(filename):
+    """Return the manifest chip name for a .hex file name."""
+    parts = filename.split("_")
+    current_chip = "_".join(
+        parts[:-1]
+    )  # Chip is everything before the date part
 
-            chip = None
-            for key, value in chip_mapping.items():
-                if key in current_chip:
-                    chip = value
-                    break
+    chip = None
+    for key, value in chip_mapping.items():
+        if key in current_chip:
+            chip = value
+            break
 
-            if chip is None:
-                chip = current_chip
-
-            version = parts[-1].split(".")[
-                0
-            ]  # Assuming the version is the last part before '.hex'
-            update_manifest(root, file, chip, version)
+    if chip is None:
+        chip = current_chip
+    return chip
 
 
 def clean_directory(directory):
@@ -182,5 +146,57 @@ def clean_directory(directory):
                 print(f"Removed file: {os.path.join(root, file)}")
 
 
-# Calling the clean_directory function to remove unwanted files
-clean_directory("ti")
+def main():
+    with open("ti/task.json", "r") as f:
+        print("⬇️ Downloading files...")
+        tasks = json.load(f)
+        for task in tasks:
+            dir_path = os.path.join("ti", task["type"])
+            os.makedirs(dir_path, exist_ok=True)
+            download_and_extract(task["link"], dir_path)
+
+    print("📝 Updating filenames...")
+    for root, dirs, files in os.walk("ti"):
+        for file in files:
+            if file.endswith(".hex"):
+                # print(file)
+                hex_path = os.path.join(root, file)
+                name, ext = os.path.splitext(file)
+                # Check if filename ends with a date
+                if not re.search(r'_\d{8}$', name):
+                    date_str = find_date_in_filename(name)
+                    # print(date_str)
+                    # print(file)
+                    if date_str == None:
+                        corresponding_hex = hex_path[:-4] + ".hex"
+                        if os.path.exists(corresponding_hex):
+                            date_str = get_creation_date(corresponding_hex)
+                    if date_str:
+                        new_hex_path = append_date_to_filename(hex_path, date_str)
+                        file = os.path.basename(new_hex_path)
+                        print(file + ' renamed - ' + new_hex_path)
+                # else:
+                #     print('OK')
+
+    print("📄 Updating manifest...")
+    for root, dirs, files in os.walk("ti"):
+        for file in files:
+            if file.endswith(".hex"):
+                #print(file)
+                hex_path = os.path.join(root, file)
+                # Extract chip and version from the file name
+                parts = file.split("_")
+
+                chip = resolve_chip(file)
+
+                version = parts[-1].split(".")[
+                    0
+                ]  # Assuming the version is the last part before '.hex'
+                update_manifest(root, file, chip, version)
+
+    # Calling the clean_directory function to remove unwanted files
+    clean_directory("ti")
+
+
+if __name__ == "__main__":
+    main()

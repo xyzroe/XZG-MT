@@ -1,0 +1,43 @@
+name: Test TI FW data
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    branches:
+      - fw_files
+    paths:
+      - "ti/**"
+      - ".github/scripts/process_ti.py"
+      - "tests/ti/**"
+      - ".github/workflows/test_ti.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repo
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.x'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install requests pytest
+
+    - name: Run TI static and unit tests
+      env:
+        BASE_REF: origin/${{ github.base_ref || 'fw_files' }}
+      run: python -m pytest tests/ti -v -m "not e2e"
+
+    - name: Run TI end-to-end test (downloads all firmwares, temp copy only)
+      run: python -m pytest tests/ti -v -m e2e -s
