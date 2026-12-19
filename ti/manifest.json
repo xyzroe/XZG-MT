@@ -50,6 +50,12 @@
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/router_CC2652P_RFS_sdk_5_10_00_48_20210812.hex",
                 "notes": "https://raw.githubusercontent.com/egony/cc2652p_cc1352p_RF-STAR/main/firmware/router/README.md",
                 "baud": "115200"
+            },
+            "CC1352P2_CC2652P_launchpad_router_20261207.hex": {
+                "ver": "20261207",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC1352P2_CC2652P_launchpad_router_20261207.hex",
+                "notes": "",
+                "baud": "115200"
             }
         },
         "CC2652P2_other": {
@@ -69,6 +75,12 @@
                 "ver": "20221102",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC1352P2_CC2652P_other_router_20221102.hex",
                 "notes": "https://raw.githubusercontent.com/Koenkk/Z-Stack-firmware/Z-Stack_3.x.0_router_20221102/router/Z-Stack_3.x.0/CHANGELOG.md",
+                "baud": "115200"
+            },
+            "CC1352P2_CC2652P_other_router_20261207.hex": {
+                "ver": "20261207",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC1352P2_CC2652P_other_router_20261207.hex",
+                "notes": "",
                 "baud": "115200"
             }
         },
@@ -90,6 +102,12 @@
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC1352P7_router_20250403.hex",
                 "notes": "Updated SimpleLink SDK to 8.30.01.01",
                 "baud": "115200"
+            },
+            "CC1352P7_router_20261207.hex": {
+                "ver": "20261207",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC1352P7_router_20261207.hex",
+                "notes": "",
+                "baud": "115200"
             }
         },
         "CC2652RB": {
@@ -97,6 +115,12 @@
                 "ver": "20250403",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC2652RB_router_20250403.hex",
                 "notes": "Updated SimpleLink SDK to 8.30.01.01",
+                "baud": "115200"
+            },
+            "CC2652RB_router_20261207.hex": {
+                "ver": "20261207",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC2652RB_router_20261207.hex",
+                "notes": "",
                 "baud": "115200"
             }
         },
@@ -106,6 +130,12 @@
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC2652R7_router_20250403.hex",
                 "notes": "Updated SimpleLink SDK to 8.30.01.01",
                 "baud": "115200"
+            },
+            "CC2652R7_router_20261207.hex": {
+                "ver": "20261207",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC2652R7_router_20261207.hex",
+                "notes": "",
+                "baud": "115200"
             }
         },
         "CC2652R": {
@@ -113,6 +143,20 @@
                 "ver": "20250403",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC2652R_router_20250403.hex",
                 "notes": "Updated SimpleLink SDK to 8.30.01.01",
+                "baud": "115200"
+            },
+            "CC2652R_router_20261207.hex": {
+                "ver": "20261207",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC2652R_router_20261207.hex",
+                "notes": "",
+                "baud": "115200"
+            }
+        },
+        "CC2674P10": {
+            "CC2674P10_router_20261207.hex": {
+                "ver": "20261207",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC2674P10_router_20261207.hex",
+                "notes": "",
                 "baud": "115200"
             }
         }
@@ -290,6 +334,18 @@
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/znp_CC1352P_RFS_20260102.hex",
                 "notes": "",
                 "baud": "115200"
+            },
+            "znp_CC1352P_RFS_20261212.hex": {
+                "ver": "20261212",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/znp_CC1352P_RFS_20261212.hex",
+                "notes": "",
+                "baud": "115200"
+            },
+            "CC1352P2_CC2652P_launchpad_coordinator_20261207.hex": {
+                "ver": "20261207",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC1352P2_CC2652P_launchpad_coordinator_20261207.hex",
+                "notes": "",
+                "baud": "115200"
             }
         },
         "CC2652P2_other": {
@@ -358,6 +414,18 @@
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/znp_CC1352P_E72_20260105.hex",
                 "notes": "",
                 "baud": "115200"
+            },
+            "znp_CC1352P_E72_20261211.hex": {
+                "ver": "20261211",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/znp_CC1352P_E72_20261211.hex",
+                "notes": "",
+                "baud": "115200"
+            },
+            "CC1352P2_CC2652P_other_coordinator_20261207.hex": {
+                "ver": "20261207",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC1352P2_CC2652P_other_coordinator_20261207.hex",
+                "notes": "",
+                "baud": "115200"
             }
         },
         "CC2652P7": {
@@ -408,6 +476,18 @@
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/znp_CC1352P7_20260101.hex",
                 "notes": "",
                 "baud": "115200"
+            },
+            "CC1352P7_coordinator_20261207.hex": {
+                "ver": "20261207",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC1352P7_coordinator_20261207.hex",
+                "notes": "",
+                "baud": "115200"
+            },
+            "znp_CC1352P7_RFS_20261212.hex": {
+                "ver": "20261212",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/znp_CC1352P7_RFS_20261212.hex",
+                "notes": "",
+                "baud": "115200"
             }
         },
         "CC2652RB": {
@@ -446,6 +526,12 @@
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC2652RB_coordinator_patched_460800_20240315.hex",
                 "notes": "https://raw.githubusercontent.com/Andrik45719/Z-Stack-firmware/main/README.md",
                 "baud": "460800"
+            },
+            "CC2652RB_coordinator_20261207.hex": {
+                "ver": "20261207",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC2652RB_coordinator_20261207.hex",
+                "notes": "",
+                "baud": "115200"
             }
         },
         "CC2652R7": {
@@ -478,6 +564,12 @@
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC2652R7_coordinator_patched_460800_20240316.hex",
                 "notes": "https://raw.githubusercontent.com/Andrik45719/Z-Stack-firmware/main/README.md",
                 "baud": "460800"
+            },
+            "CC2652R7_coordinator_20261207.hex": {
+                "ver": "20261207",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC2652R7_coordinator_20261207.hex",
+                "notes": "",
+                "baud": "115200"
             }
         },
         "CC2652R": {
@@ -516,12 +608,30 @@
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC2652R_coordinator_460800_20230507.hex",
                 "notes": "https://raw.githubusercontent.com/Andrik45719/Z-Stack-firmware/main/README.md",
                 "baud": "460800"
+            },
+            "CC2652R_coordinator_20261207.hex": {
+                "ver": "20261207",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC2652R_coordinator_20261207.hex",
+                "notes": "",
+                "baud": "115200"
             }
         },
         "CC2674P10": {
             "znp_CC2674P10_E72_20260209.hex": {
                 "ver": "20260209",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/znp_CC2674P10_E72_20260209.hex",
+                "notes": "",
+                "baud": "115200"
+            },
+            "znp_CC2674P10_E72_20261212.hex": {
+                "ver": "20261212",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/znp_CC2674P10_E72_20261212.hex",
+                "notes": "",
+                "baud": "115200"
+            },
+            "CC2674P10_coordinator_20261207.hex": {
+                "ver": "20261207",
+                "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC2674P10_coordinator_20261207.hex",
                 "notes": "",
                 "baud": "115200"
             }
