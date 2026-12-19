@@ -12,6 +12,10 @@ on:
       - ".github/scripts/process_ti.py"
       - "tests/ti/**"
       - ".github/workflows/test_ti.yml"
+      - ".github/scripts/update_readme.py"
+      - "tests/**"
+      - ".github/workflows/test_sl.yml"
+      - "ti/manifest.json"
   workflow_dispatch:
 
 jobs:

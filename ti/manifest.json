@@ -42,7 +42,7 @@
             "CC1352P2_CC2652P_launchpad_router_20250403.hex": {
                 "ver": "20250403",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC1352P2_CC2652P_launchpad_router_20250403.hex",
-                "notes": "Updated SimpleLink SDK to 8.30.01.01",
+                "notes": "https://raw.githubusercontent.com/Koenkk/Z-Stack-firmware/Z-Stack_3.x.0_router_20250403/router/Z-Stack_3.x.0/CHANGELOG.md",
                 "baud": "115200"
             },
             "router_CC2652P_RFS_sdk_5_10_00_48_20210812.hex": {
@@ -54,7 +54,7 @@
             "CC1352P2_CC2652P_launchpad_router_20261207.hex": {
                 "ver": "20261207",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC1352P2_CC2652P_launchpad_router_20261207.hex",
-                "notes": "",
+                "notes": "**Z-Stack 3.x.0 router 20261207** (test build, no tagged release yet)\n\n> **Caution:** this is a **router** firmware, for the coordinator variant see [discussion #620](https://github.com/Koenkk/Z-Stack-firmware/discussions/620).\n\n> **Warning:** after flashing it might still show an old version (e.g. `20221102`) in Zigbee2MQTT; press the re-interview button on the device page to fix this.\n\nChangelog (compared to `20250403`):\n- CC2674P10 support\n- Fix the network being opened for 3 minutes on every router restart: only search for a network when not joined yet\n- Fix routing table requests (`Mgmt_Rtg_req`) being answered with `NOT_SUPPORTED`\n- Allow 40 concurrent route discoveries instead of 8, improves performance in larger networks\n- More reliable group commands and broadcasts by spreading broadcasts more randomly\n- Hold messages for end devices 9 instead of 8 seconds, fixes missed messages for devices polling every 7.5\u20138 seconds\n- Increase NV pages, should result in less NV compaction\n- Updated SimpleLink SDK to 8.33.00.16\n\n[Changelog & feedback (discussion #621)](https://github.com/Koenkk/Z-Stack-firmware/discussions/621)",
                 "baud": "115200"
             }
         },
@@ -62,7 +62,7 @@
             "CC1352P2_CC2652P_other_router_20250403.hex": {
                 "ver": "20250403",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC1352P2_CC2652P_other_router_20250403.hex",
-                "notes": "Updated SimpleLink SDK to 8.30.01.01",
+                "notes": "https://raw.githubusercontent.com/Koenkk/Z-Stack-firmware/Z-Stack_3.x.0_router_20250403/router/Z-Stack_3.x.0/CHANGELOG.md",
                 "baud": "115200"
             },
             "router_CC2652P_E72_sdk_5_10_00_48_20210812.hex": {
@@ -80,7 +80,7 @@
             "CC1352P2_CC2652P_other_router_20261207.hex": {
                 "ver": "20261207",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC1352P2_CC2652P_other_router_20261207.hex",
-                "notes": "",
+                "notes": "**Z-Stack 3.x.0 router 20261207** (test build, no tagged release yet)\n\n> **Caution:** this is a **router** firmware, for the coordinator variant see [discussion #620](https://github.com/Koenkk/Z-Stack-firmware/discussions/620).\n\n> **Warning:** after flashing it might still show an old version (e.g. `20221102`) in Zigbee2MQTT; press the re-interview button on the device page to fix this.\n\nChangelog (compared to `20250403`):\n- CC2674P10 support\n- Fix the network being opened for 3 minutes on every router restart: only search for a network when not joined yet\n- Fix routing table requests (`Mgmt_Rtg_req`) being answered with `NOT_SUPPORTED`\n- Allow 40 concurrent route discoveries instead of 8, improves performance in larger networks\n- More reliable group commands and broadcasts by spreading broadcasts more randomly\n- Hold messages for end devices 9 instead of 8 seconds, fixes missed messages for devices polling every 7.5\u20138 seconds\n- Increase NV pages, should result in less NV compaction\n- Updated SimpleLink SDK to 8.33.00.16\n\n[Changelog & feedback (discussion #621)](https://github.com/Koenkk/Z-Stack-firmware/discussions/621)",
                 "baud": "115200"
             }
         },
@@ -100,13 +100,13 @@
             "CC1352P7_router_20250403.hex": {
                 "ver": "20250403",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC1352P7_router_20250403.hex",
-                "notes": "Updated SimpleLink SDK to 8.30.01.01",
+                "notes": "https://raw.githubusercontent.com/Koenkk/Z-Stack-firmware/Z-Stack_3.x.0_router_20250403/router/Z-Stack_3.x.0/CHANGELOG.md",
                 "baud": "115200"
             },
             "CC1352P7_router_20261207.hex": {
                 "ver": "20261207",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC1352P7_router_20261207.hex",
-                "notes": "",
+                "notes": "**Z-Stack 3.x.0 router 20261207** (test build, no tagged release yet)\n\n> **Caution:** this is a **router** firmware, for the coordinator variant see [discussion #620](https://github.com/Koenkk/Z-Stack-firmware/discussions/620).\n\n> **Warning:** after flashing it might still show an old version (e.g. `20221102`) in Zigbee2MQTT; press the re-interview button on the device page to fix this.\n\nChangelog (compared to `20250403`):\n- CC2674P10 support\n- Fix the network being opened for 3 minutes on every router restart: only search for a network when not joined yet\n- Fix routing table requests (`Mgmt_Rtg_req`) being answered with `NOT_SUPPORTED`\n- Allow 40 concurrent route discoveries instead of 8, improves performance in larger networks\n- More reliable group commands and broadcasts by spreading broadcasts more randomly\n- Hold messages for end devices 9 instead of 8 seconds, fixes missed messages for devices polling every 7.5\u20138 seconds\n- Increase NV pages, should result in less NV compaction\n- Updated SimpleLink SDK to 8.33.00.16\n\n[Changelog & feedback (discussion #621)](https://github.com/Koenkk/Z-Stack-firmware/discussions/621)",
                 "baud": "115200"
             }
         },
@@ -114,13 +114,13 @@
             "CC2652RB_router_20250403.hex": {
                 "ver": "20250403",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC2652RB_router_20250403.hex",
-                "notes": "Updated SimpleLink SDK to 8.30.01.01",
+                "notes": "https://raw.githubusercontent.com/Koenkk/Z-Stack-firmware/Z-Stack_3.x.0_router_20250403/router/Z-Stack_3.x.0/CHANGELOG.md",
                 "baud": "115200"
             },
             "CC2652RB_router_20261207.hex": {
                 "ver": "20261207",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC2652RB_router_20261207.hex",
-                "notes": "",
+                "notes": "**Z-Stack 3.x.0 router 20261207** (test build, no tagged release yet)\n\n> **Caution:** this is a **router** firmware, for the coordinator variant see [discussion #620](https://github.com/Koenkk/Z-Stack-firmware/discussions/620).\n\n> **Warning:** after flashing it might still show an old version (e.g. `20221102`) in Zigbee2MQTT; press the re-interview button on the device page to fix this.\n\nChangelog (compared to `20250403`):\n- CC2674P10 support\n- Fix the network being opened for 3 minutes on every router restart: only search for a network when not joined yet\n- Fix routing table requests (`Mgmt_Rtg_req`) being answered with `NOT_SUPPORTED`\n- Allow 40 concurrent route discoveries instead of 8, improves performance in larger networks\n- More reliable group commands and broadcasts by spreading broadcasts more randomly\n- Hold messages for end devices 9 instead of 8 seconds, fixes missed messages for devices polling every 7.5\u20138 seconds\n- Increase NV pages, should result in less NV compaction\n- Updated SimpleLink SDK to 8.33.00.16\n\n[Changelog & feedback (discussion #621)](https://github.com/Koenkk/Z-Stack-firmware/discussions/621)",
                 "baud": "115200"
             }
         },
@@ -128,13 +128,13 @@
             "CC2652R7_router_20250403.hex": {
                 "ver": "20250403",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC2652R7_router_20250403.hex",
-                "notes": "Updated SimpleLink SDK to 8.30.01.01",
+                "notes": "https://raw.githubusercontent.com/Koenkk/Z-Stack-firmware/Z-Stack_3.x.0_router_20250403/router/Z-Stack_3.x.0/CHANGELOG.md",
                 "baud": "115200"
             },
             "CC2652R7_router_20261207.hex": {
                 "ver": "20261207",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC2652R7_router_20261207.hex",
-                "notes": "",
+                "notes": "**Z-Stack 3.x.0 router 20261207** (test build, no tagged release yet)\n\n> **Caution:** this is a **router** firmware, for the coordinator variant see [discussion #620](https://github.com/Koenkk/Z-Stack-firmware/discussions/620).\n\n> **Warning:** after flashing it might still show an old version (e.g. `20221102`) in Zigbee2MQTT; press the re-interview button on the device page to fix this.\n\nChangelog (compared to `20250403`):\n- CC2674P10 support\n- Fix the network being opened for 3 minutes on every router restart: only search for a network when not joined yet\n- Fix routing table requests (`Mgmt_Rtg_req`) being answered with `NOT_SUPPORTED`\n- Allow 40 concurrent route discoveries instead of 8, improves performance in larger networks\n- More reliable group commands and broadcasts by spreading broadcasts more randomly\n- Hold messages for end devices 9 instead of 8 seconds, fixes missed messages for devices polling every 7.5\u20138 seconds\n- Increase NV pages, should result in less NV compaction\n- Updated SimpleLink SDK to 8.33.00.16\n\n[Changelog & feedback (discussion #621)](https://github.com/Koenkk/Z-Stack-firmware/discussions/621)",
                 "baud": "115200"
             }
         },
@@ -142,13 +142,13 @@
             "CC2652R_router_20250403.hex": {
                 "ver": "20250403",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC2652R_router_20250403.hex",
-                "notes": "Updated SimpleLink SDK to 8.30.01.01",
+                "notes": "https://raw.githubusercontent.com/Koenkk/Z-Stack-firmware/Z-Stack_3.x.0_router_20250403/router/Z-Stack_3.x.0/CHANGELOG.md",
                 "baud": "115200"
             },
             "CC2652R_router_20261207.hex": {
                 "ver": "20261207",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC2652R_router_20261207.hex",
-                "notes": "",
+                "notes": "**Z-Stack 3.x.0 router 20261207** (test build, no tagged release yet)\n\n> **Caution:** this is a **router** firmware, for the coordinator variant see [discussion #620](https://github.com/Koenkk/Z-Stack-firmware/discussions/620).\n\n> **Warning:** after flashing it might still show an old version (e.g. `20221102`) in Zigbee2MQTT; press the re-interview button on the device page to fix this.\n\nChangelog (compared to `20250403`):\n- CC2674P10 support\n- Fix the network being opened for 3 minutes on every router restart: only search for a network when not joined yet\n- Fix routing table requests (`Mgmt_Rtg_req`) being answered with `NOT_SUPPORTED`\n- Allow 40 concurrent route discoveries instead of 8, improves performance in larger networks\n- More reliable group commands and broadcasts by spreading broadcasts more randomly\n- Hold messages for end devices 9 instead of 8 seconds, fixes missed messages for devices polling every 7.5\u20138 seconds\n- Increase NV pages, should result in less NV compaction\n- Updated SimpleLink SDK to 8.33.00.16\n\n[Changelog & feedback (discussion #621)](https://github.com/Koenkk/Z-Stack-firmware/discussions/621)",
                 "baud": "115200"
             }
         },
@@ -156,7 +156,7 @@
             "CC2674P10_router_20261207.hex": {
                 "ver": "20261207",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/router/CC2674P10_router_20261207.hex",
-                "notes": "",
+                "notes": "**Z-Stack 3.x.0 router 20261207** (test build, no tagged release yet)\n\n> **Caution:** this is a **router** firmware, for the coordinator variant see [discussion #620](https://github.com/Koenkk/Z-Stack-firmware/discussions/620).\n\n> **Warning:** after flashing it might still show an old version (e.g. `20221102`) in Zigbee2MQTT; press the re-interview button on the device page to fix this.\n\nChangelog (compared to `20250403`):\n- CC2674P10 support\n- Fix the network being opened for 3 minutes on every router restart: only search for a network when not joined yet\n- Fix routing table requests (`Mgmt_Rtg_req`) being answered with `NOT_SUPPORTED`\n- Allow 40 concurrent route discoveries instead of 8, improves performance in larger networks\n- More reliable group commands and broadcasts by spreading broadcasts more randomly\n- Hold messages for end devices 9 instead of 8 seconds, fixes missed messages for devices polling every 7.5\u20138 seconds\n- Increase NV pages, should result in less NV compaction\n- Updated SimpleLink SDK to 8.33.00.16\n\n[Changelog & feedback (discussion #621)](https://github.com/Koenkk/Z-Stack-firmware/discussions/621)",
                 "baud": "115200"
             }
         }
@@ -178,7 +178,7 @@
             "CC1352P2_CC2652P_launchpad_ot_rcp_2025_3_1_20250313.hex": {
                 "ver": "20250313",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/thread/CC1352P2_CC2652P_launchpad_ot_rcp_2025_3_1_20250313.hex",
-                "notes": "Fixes an issue that the boot loader gets disabled (#1), for this reason the 2025.2.1 release has been removed.",
+                "notes": "**OpenThread RCP 2025.3.1** \u2013 [release notes](https://github.com/Koenkk/OpenThread-TexasInstruments-firmware/releases/tag/2025.3.1)\n\nFixes an issue that the boot loader gets disabled ([discussion #1](https://github.com/Koenkk/OpenThread-TexasInstruments-firmware/discussions/1)), for this reason the 2025.2.1 release has been removed.",
                 "baud": "460800"
             }
         },
@@ -186,7 +186,7 @@
             "CC1352P2_CC2652P_other_ot_rcp_2025_3_1_20250313.hex": {
                 "ver": "20250313",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/thread/CC1352P2_CC2652P_other_ot_rcp_2025_3_1_20250313.hex",
-                "notes": "Fixes an issue that the boot loader gets disabled (#1), for this reason the 2025.2.1 release has been removed.",
+                "notes": "**OpenThread RCP 2025.3.1** \u2013 [release notes](https://github.com/Koenkk/OpenThread-TexasInstruments-firmware/releases/tag/2025.3.1)\n\nFixes an issue that the boot loader gets disabled ([discussion #1](https://github.com/Koenkk/OpenThread-TexasInstruments-firmware/discussions/1)), for this reason the 2025.2.1 release has been removed.",
                 "baud": "460800"
             }
         },
@@ -194,7 +194,7 @@
             "CC1352P7_ot_rcp_2025_3_1_20250313.hex": {
                 "ver": "20250313",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/thread/CC1352P7_ot_rcp_2025_3_1_20250313.hex",
-                "notes": "Fixes an issue that the boot loader gets disabled (#1), for this reason the 2025.2.1 release has been removed.",
+                "notes": "**OpenThread RCP 2025.3.1** \u2013 [release notes](https://github.com/Koenkk/OpenThread-TexasInstruments-firmware/releases/tag/2025.3.1)\n\nFixes an issue that the boot loader gets disabled ([discussion #1](https://github.com/Koenkk/OpenThread-TexasInstruments-firmware/discussions/1)), for this reason the 2025.2.1 release has been removed.",
                 "baud": "460800"
             }
         },
@@ -202,7 +202,7 @@
             "CC2652RB_ot_rcp_2025_3_1_20250313.hex": {
                 "ver": "20250313",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/thread/CC2652RB_ot_rcp_2025_3_1_20250313.hex",
-                "notes": "Fixes an issue that the boot loader gets disabled (#1), for this reason the 2025.2.1 release has been removed.",
+                "notes": "**OpenThread RCP 2025.3.1** \u2013 [release notes](https://github.com/Koenkk/OpenThread-TexasInstruments-firmware/releases/tag/2025.3.1)\n\nFixes an issue that the boot loader gets disabled ([discussion #1](https://github.com/Koenkk/OpenThread-TexasInstruments-firmware/discussions/1)), for this reason the 2025.2.1 release has been removed.",
                 "baud": "460800"
             }
         },
@@ -210,7 +210,7 @@
             "CC2652R7_ot_rcp_2025_3_1_20250313.hex": {
                 "ver": "20250313",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/thread/CC2652R7_ot_rcp_2025_3_1_20250313.hex",
-                "notes": "Fixes an issue that the boot loader gets disabled (#1), for this reason the 2025.2.1 release has been removed.",
+                "notes": "**OpenThread RCP 2025.3.1** \u2013 [release notes](https://github.com/Koenkk/OpenThread-TexasInstruments-firmware/releases/tag/2025.3.1)\n\nFixes an issue that the boot loader gets disabled ([discussion #1](https://github.com/Koenkk/OpenThread-TexasInstruments-firmware/discussions/1)), for this reason the 2025.2.1 release has been removed.",
                 "baud": "460800"
             }
         },
@@ -218,7 +218,7 @@
             "CC2652R_ot_rcp_2025_3_1_20250313.hex": {
                 "ver": "20250313",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/thread/CC2652R_ot_rcp_2025_3_1_20250313.hex",
-                "notes": "Fixes an issue that the boot loader gets disabled (#1), for this reason the 2025.2.1 release has been removed.",
+                "notes": "**OpenThread RCP 2025.3.1** \u2013 [release notes](https://github.com/Koenkk/OpenThread-TexasInstruments-firmware/releases/tag/2025.3.1)\n\nFixes an issue that the boot loader gets disabled ([discussion #1](https://github.com/Koenkk/OpenThread-TexasInstruments-firmware/discussions/1)), for this reason the 2025.2.1 release has been removed.",
                 "baud": "460800"
             }
         }
@@ -254,7 +254,7 @@
             "CC1352P2_CC2652P_launchpad_coordinator_20250321.hex": {
                 "ver": "20250321",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC1352P2_CC2652P_launchpad_coordinator_20250321.hex",
-                "notes": "[Koenkk/Z-Stack-firmware/discussions/545](https://github.com/Koenkk/Z-Stack-firmware/discussions/545)",
+                "notes": "https://raw.githubusercontent.com/Koenkk/Z-Stack-firmware/Z-Stack_3.x.0_coordinator_20250321/coordinator/Z-Stack_3.x.0/CHANGELOG.md",
                 "baud": "115200"
             },
             "SonoffZBPro_coord_20240710.hex": {
@@ -302,7 +302,7 @@
             "CC1352P2_CC2652P_launchpad_coordinator_20240315.hex": {
                 "ver": "20240315",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC1352P2_CC2652P_launchpad_coordinator_20240315.hex",
-                "notes": "[Koenkk/Z-Stack-firmware/discussions/496](https://github.com/Koenkk/Z-Stack-firmware/discussions/496)",
+                "notes": "[Z-Stack 3.x.0 coordinator 20240315/20240316 \u2013 changelog & feedback (discussion #496)](https://github.com/Koenkk/Z-Stack-firmware/discussions/496)",
                 "baud": "115200"
             },
             "CC1352P2_CC2652P_launchpad_coordinator_patched_460800_20240315.hex": {
@@ -332,19 +332,19 @@
             "znp_CC1352P_RFS_20260102.hex": {
                 "ver": "20260102",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/znp_CC1352P_RFS_20260102.hex",
-                "notes": "",
+                "notes": "https://raw.githubusercontent.com/egony/cc2652p_cc1352p_RF-STAR/main/firmware/coordinator/README.md",
                 "baud": "115200"
             },
             "znp_CC1352P_RFS_20261212.hex": {
                 "ver": "20261212",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/znp_CC1352P_RFS_20261212.hex",
-                "notes": "",
+                "notes": "https://raw.githubusercontent.com/egony/cc2652p_cc1352p_RF-STAR/main/firmware/coordinator/README.md",
                 "baud": "115200"
             },
             "CC1352P2_CC2652P_launchpad_coordinator_20261207.hex": {
                 "ver": "20261207",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC1352P2_CC2652P_launchpad_coordinator_20261207.hex",
-                "notes": "",
+                "notes": "**Z-Stack 3.x.0 coordinator 20261207** (test build, no tagged release yet)\n\nChangelog (compared to `20250321`):\n- CC2674P10 support\n- Faster recovery when a router goes offline: routes over a broken link are dropped and rediscovered instead of being retried, and the same broken route no longer triggers a network-wide route request on every failure\n- Space out retries after a CSMA-CA failure, should result in fewer `MAC_CHANNEL_ACCESS_FAILURE` errors during Wi-Fi interference\n- More reliable group commands and broadcasts by spreading broadcasts more randomly\n- Fix messages (e.g. a button press or scene recall) being handled twice in larger networks\n- Hold messages for end devices 9 instead of 8 seconds, fixes missed messages for devices polling every 7.5\u20138 seconds\n- Increase NV pages, should result in less NV compaction\n- Allow 400 Zigbee 3.0 devices on CC2652R7/CC1352P7 (was 200)\n- Updated SimpleLink SDK to 8.33.00.16\n\n[Changelog & feedback (discussion #620)](https://github.com/Koenkk/Z-Stack-firmware/discussions/620)",
                 "baud": "115200"
             }
         },
@@ -358,7 +358,7 @@
             "CC1352P2_CC2652P_other_coordinator_20240315.hex": {
                 "ver": "20240315",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC1352P2_CC2652P_other_coordinator_20240315.hex",
-                "notes": "[Koenkk/Z-Stack-firmware/discussions/496](https://github.com/Koenkk/Z-Stack-firmware/discussions/496)",
+                "notes": "[Z-Stack 3.x.0 coordinator 20240315/20240316 \u2013 changelog & feedback (discussion #496)](https://github.com/Koenkk/Z-Stack-firmware/discussions/496)",
                 "baud": "115200"
             },
             "CC1352P2_CC2652P_other_coordinator_460800_20230507.hex": {
@@ -370,7 +370,7 @@
             "CC1352P2_CC2652P_other_coordinator_20250321.hex": {
                 "ver": "20250321",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC1352P2_CC2652P_other_coordinator_20250321.hex",
-                "notes": "[Koenkk/Z-Stack-firmware/discussions/545](https://github.com/Koenkk/Z-Stack-firmware/discussions/545)",
+                "notes": "https://raw.githubusercontent.com/Koenkk/Z-Stack-firmware/Z-Stack_3.x.0_coordinator_20250321/coordinator/Z-Stack_3.x.0/CHANGELOG.md",
                 "baud": "115200"
             },
             "znp_CC1352P_E72_20220301.hex": {
@@ -412,19 +412,19 @@
             "znp_CC1352P_E72_20260105.hex": {
                 "ver": "20260105",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/znp_CC1352P_E72_20260105.hex",
-                "notes": "",
+                "notes": "https://raw.githubusercontent.com/egony/cc2652p_E72-2G4M20S1E/master/firmware/coordinator/README.md",
                 "baud": "115200"
             },
             "znp_CC1352P_E72_20261211.hex": {
                 "ver": "20261211",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/znp_CC1352P_E72_20261211.hex",
-                "notes": "",
+                "notes": "https://raw.githubusercontent.com/egony/cc2652p_E72-2G4M20S1E/master/firmware/coordinator/README.md",
                 "baud": "115200"
             },
             "CC1352P2_CC2652P_other_coordinator_20261207.hex": {
                 "ver": "20261207",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC1352P2_CC2652P_other_coordinator_20261207.hex",
-                "notes": "",
+                "notes": "**Z-Stack 3.x.0 coordinator 20261207** (test build, no tagged release yet)\n\nChangelog (compared to `20250321`):\n- CC2674P10 support\n- Faster recovery when a router goes offline: routes over a broken link are dropped and rediscovered instead of being retried, and the same broken route no longer triggers a network-wide route request on every failure\n- Space out retries after a CSMA-CA failure, should result in fewer `MAC_CHANNEL_ACCESS_FAILURE` errors during Wi-Fi interference\n- More reliable group commands and broadcasts by spreading broadcasts more randomly\n- Fix messages (e.g. a button press or scene recall) being handled twice in larger networks\n- Hold messages for end devices 9 instead of 8 seconds, fixes missed messages for devices polling every 7.5\u20138 seconds\n- Increase NV pages, should result in less NV compaction\n- Allow 400 Zigbee 3.0 devices on CC2652R7/CC1352P7 (was 200)\n- Updated SimpleLink SDK to 8.33.00.16\n\n[Changelog & feedback (discussion #620)](https://github.com/Koenkk/Z-Stack-firmware/discussions/620)",
                 "baud": "115200"
             }
         },
@@ -450,7 +450,7 @@
             "CC1352P7_coordinator_20250321.hex": {
                 "ver": "20250321",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC1352P7_coordinator_20250321.hex",
-                "notes": "[Koenkk/Z-Stack-firmware/discussions/545](https://github.com/Koenkk/Z-Stack-firmware/discussions/545)",
+                "notes": "https://raw.githubusercontent.com/Koenkk/Z-Stack-firmware/Z-Stack_3.x.0_coordinator_20250321/coordinator/Z-Stack_3.x.0/CHANGELOG.md",
                 "baud": "115200"
             },
             "CC1352P7_coordinator_20240710.hex": {
@@ -462,7 +462,7 @@
             "CC1352P7_coordinator_20240316.hex": {
                 "ver": "20240316",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC1352P7_coordinator_20240316.hex",
-                "notes": "[Koenkk/Z-Stack-firmware/discussions/496](https://github.com/Koenkk/Z-Stack-firmware/discussions/496)",
+                "notes": "[Z-Stack 3.x.0 coordinator 20240315/20240316 \u2013 changelog & feedback (discussion #496)](https://github.com/Koenkk/Z-Stack-firmware/discussions/496)",
                 "baud": "115200"
             },
             "CC1352P7_coordinator_patched_460800_20240316.hex": {
@@ -474,19 +474,19 @@
             "znp_CC1352P7_20260101.hex": {
                 "ver": "20260101",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/znp_CC1352P7_20260101.hex",
-                "notes": "",
+                "notes": "https://raw.githubusercontent.com/egony/cc2652p7_RF-STAR/main/firmware/coordinator/README.md",
                 "baud": "115200"
             },
             "CC1352P7_coordinator_20261207.hex": {
                 "ver": "20261207",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC1352P7_coordinator_20261207.hex",
-                "notes": "",
+                "notes": "**Z-Stack 3.x.0 coordinator 20261207** (test build, no tagged release yet)\n\nChangelog (compared to `20250321`):\n- CC2674P10 support\n- Faster recovery when a router goes offline: routes over a broken link are dropped and rediscovered instead of being retried, and the same broken route no longer triggers a network-wide route request on every failure\n- Space out retries after a CSMA-CA failure, should result in fewer `MAC_CHANNEL_ACCESS_FAILURE` errors during Wi-Fi interference\n- More reliable group commands and broadcasts by spreading broadcasts more randomly\n- Fix messages (e.g. a button press or scene recall) being handled twice in larger networks\n- Hold messages for end devices 9 instead of 8 seconds, fixes missed messages for devices polling every 7.5\u20138 seconds\n- Increase NV pages, should result in less NV compaction\n- Allow 400 Zigbee 3.0 devices on CC2652R7/CC1352P7 (was 200)\n- Updated SimpleLink SDK to 8.33.00.16\n\n[Changelog & feedback (discussion #620)](https://github.com/Koenkk/Z-Stack-firmware/discussions/620)",
                 "baud": "115200"
             },
             "znp_CC1352P7_RFS_20261212.hex": {
                 "ver": "20261212",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/znp_CC1352P7_RFS_20261212.hex",
-                "notes": "",
+                "notes": "https://raw.githubusercontent.com/egony/cc2652p7_RF-STAR/main/firmware/coordinator/README.md",
                 "baud": "115200"
             }
         },
@@ -494,7 +494,7 @@
             "CC2652RB_coordinator_20250321.hex": {
                 "ver": "20250321",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC2652RB_coordinator_20250321.hex",
-                "notes": "[Koenkk/Z-Stack-firmware/discussions/545](https://github.com/Koenkk/Z-Stack-firmware/discussions/545)",
+                "notes": "https://raw.githubusercontent.com/Koenkk/Z-Stack-firmware/Z-Stack_3.x.0_coordinator_20250321/coordinator/Z-Stack_3.x.0/CHANGELOG.md",
                 "baud": "115200"
             },
             "CC2652RB_coordinator_20240710.hex": {
@@ -506,7 +506,7 @@
             "CC2652RB_coordinator_20240315.hex": {
                 "ver": "20240315",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC2652RB_coordinator_20240315.hex",
-                "notes": "[Koenkk/Z-Stack-firmware/discussions/496](https://github.com/Koenkk/Z-Stack-firmware/discussions/496)",
+                "notes": "[Z-Stack 3.x.0 coordinator 20240315/20240316 \u2013 changelog & feedback (discussion #496)](https://github.com/Koenkk/Z-Stack-firmware/discussions/496)",
                 "baud": "115200"
             },
             "CC2652RB_coordinator_460800_20230507.hex": {
@@ -530,7 +530,7 @@
             "CC2652RB_coordinator_20261207.hex": {
                 "ver": "20261207",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC2652RB_coordinator_20261207.hex",
-                "notes": "",
+                "notes": "**Z-Stack 3.x.0 coordinator 20261207** (test build, no tagged release yet)\n\nChangelog (compared to `20250321`):\n- CC2674P10 support\n- Faster recovery when a router goes offline: routes over a broken link are dropped and rediscovered instead of being retried, and the same broken route no longer triggers a network-wide route request on every failure\n- Space out retries after a CSMA-CA failure, should result in fewer `MAC_CHANNEL_ACCESS_FAILURE` errors during Wi-Fi interference\n- More reliable group commands and broadcasts by spreading broadcasts more randomly\n- Fix messages (e.g. a button press or scene recall) being handled twice in larger networks\n- Hold messages for end devices 9 instead of 8 seconds, fixes missed messages for devices polling every 7.5\u20138 seconds\n- Increase NV pages, should result in less NV compaction\n- Allow 400 Zigbee 3.0 devices on CC2652R7/CC1352P7 (was 200)\n- Updated SimpleLink SDK to 8.33.00.16\n\n[Changelog & feedback (discussion #620)](https://github.com/Koenkk/Z-Stack-firmware/discussions/620)",
                 "baud": "115200"
             }
         },
@@ -550,13 +550,13 @@
             "CC2652R7_coordinator_20250321.hex": {
                 "ver": "20250321",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC2652R7_coordinator_20250321.hex",
-                "notes": "[Koenkk/Z-Stack-firmware/discussions/545](https://github.com/Koenkk/Z-Stack-firmware/discussions/545)",
+                "notes": "https://raw.githubusercontent.com/Koenkk/Z-Stack-firmware/Z-Stack_3.x.0_coordinator_20250321/coordinator/Z-Stack_3.x.0/CHANGELOG.md",
                 "baud": "115200"
             },
             "CC2652R7_coordinator_20240316.hex": {
                 "ver": "20240316",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC2652R7_coordinator_20240316.hex",
-                "notes": "[Koenkk/Z-Stack-firmware/discussions/496](https://github.com/Koenkk/Z-Stack-firmware/discussions/496)",
+                "notes": "[Z-Stack 3.x.0 coordinator 20240315/20240316 \u2013 changelog & feedback (discussion #496)](https://github.com/Koenkk/Z-Stack-firmware/discussions/496)",
                 "baud": "115200"
             },
             "CC2652R7_coordinator_patched_460800_20240316.hex": {
@@ -568,7 +568,7 @@
             "CC2652R7_coordinator_20261207.hex": {
                 "ver": "20261207",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC2652R7_coordinator_20261207.hex",
-                "notes": "",
+                "notes": "**Z-Stack 3.x.0 coordinator 20261207** (test build, no tagged release yet)\n\nChangelog (compared to `20250321`):\n- CC2674P10 support\n- Faster recovery when a router goes offline: routes over a broken link are dropped and rediscovered instead of being retried, and the same broken route no longer triggers a network-wide route request on every failure\n- Space out retries after a CSMA-CA failure, should result in fewer `MAC_CHANNEL_ACCESS_FAILURE` errors during Wi-Fi interference\n- More reliable group commands and broadcasts by spreading broadcasts more randomly\n- Fix messages (e.g. a button press or scene recall) being handled twice in larger networks\n- Hold messages for end devices 9 instead of 8 seconds, fixes missed messages for devices polling every 7.5\u20138 seconds\n- Increase NV pages, should result in less NV compaction\n- Allow 400 Zigbee 3.0 devices on CC2652R7/CC1352P7 (was 200)\n- Updated SimpleLink SDK to 8.33.00.16\n\n[Changelog & feedback (discussion #620)](https://github.com/Koenkk/Z-Stack-firmware/discussions/620)",
                 "baud": "115200"
             }
         },
@@ -582,13 +582,13 @@
             "CC2652R_coordinator_20250321.hex": {
                 "ver": "20250321",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC2652R_coordinator_20250321.hex",
-                "notes": "[Koenkk/Z-Stack-firmware/discussions/545](https://github.com/Koenkk/Z-Stack-firmware/discussions/545)",
+                "notes": "https://raw.githubusercontent.com/Koenkk/Z-Stack-firmware/Z-Stack_3.x.0_coordinator_20250321/coordinator/Z-Stack_3.x.0/CHANGELOG.md",
                 "baud": "115200"
             },
             "CC2652R_coordinator_20240315.hex": {
                 "ver": "20240315",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC2652R_coordinator_20240315.hex",
-                "notes": "[Koenkk/Z-Stack-firmware/discussions/496](https://github.com/Koenkk/Z-Stack-firmware/discussions/496)",
+                "notes": "[Z-Stack 3.x.0 coordinator 20240315/20240316 \u2013 changelog & feedback (discussion #496)](https://github.com/Koenkk/Z-Stack-firmware/discussions/496)",
                 "baud": "115200"
             },
             "CC2652R_coordinator_20240710.hex": {
@@ -612,7 +612,7 @@
             "CC2652R_coordinator_20261207.hex": {
                 "ver": "20261207",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC2652R_coordinator_20261207.hex",
-                "notes": "",
+                "notes": "**Z-Stack 3.x.0 coordinator 20261207** (test build, no tagged release yet)\n\nChangelog (compared to `20250321`):\n- CC2674P10 support\n- Faster recovery when a router goes offline: routes over a broken link are dropped and rediscovered instead of being retried, and the same broken route no longer triggers a network-wide route request on every failure\n- Space out retries after a CSMA-CA failure, should result in fewer `MAC_CHANNEL_ACCESS_FAILURE` errors during Wi-Fi interference\n- More reliable group commands and broadcasts by spreading broadcasts more randomly\n- Fix messages (e.g. a button press or scene recall) being handled twice in larger networks\n- Hold messages for end devices 9 instead of 8 seconds, fixes missed messages for devices polling every 7.5\u20138 seconds\n- Increase NV pages, should result in less NV compaction\n- Allow 400 Zigbee 3.0 devices on CC2652R7/CC1352P7 (was 200)\n- Updated SimpleLink SDK to 8.33.00.16\n\n[Changelog & feedback (discussion #620)](https://github.com/Koenkk/Z-Stack-firmware/discussions/620)",
                 "baud": "115200"
             }
         },
@@ -620,19 +620,19 @@
             "znp_CC2674P10_E72_20260209.hex": {
                 "ver": "20260209",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/znp_CC2674P10_E72_20260209.hex",
-                "notes": "",
+                "notes": "https://raw.githubusercontent.com/egony/cc2674p10_Ebyte/main/firmware/coordinator/README.md",
                 "baud": "115200"
             },
             "znp_CC2674P10_E72_20261212.hex": {
                 "ver": "20261212",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/znp_CC2674P10_E72_20261212.hex",
-                "notes": "",
+                "notes": "https://raw.githubusercontent.com/egony/cc2674p10_Ebyte/main/firmware/coordinator/README.md",
                 "baud": "115200"
             },
             "CC2674P10_coordinator_20261207.hex": {
                 "ver": "20261207",
                 "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/ti/coordinator/CC2674P10_coordinator_20261207.hex",
-                "notes": "",
+                "notes": "**Z-Stack 3.x.0 coordinator 20261207** (test build, no tagged release yet)\n\nChangelog (compared to `20250321`):\n- CC2674P10 support\n- Faster recovery when a router goes offline: routes over a broken link are dropped and rediscovered instead of being retried, and the same broken route no longer triggers a network-wide route request on every failure\n- Space out retries after a CSMA-CA failure, should result in fewer `MAC_CHANNEL_ACCESS_FAILURE` errors during Wi-Fi interference\n- More reliable group commands and broadcasts by spreading broadcasts more randomly\n- Fix messages (e.g. a button press or scene recall) being handled twice in larger networks\n- Hold messages for end devices 9 instead of 8 seconds, fixes missed messages for devices polling every 7.5\u20138 seconds\n- Increase NV pages, should result in less NV compaction\n- Allow 400 Zigbee 3.0 devices on CC2652R7/CC1352P7 (was 200)\n- Updated SimpleLink SDK to 8.33.00.16\n\n[Changelog & feedback (discussion #620)](https://github.com/Koenkk/Z-Stack-firmware/discussions/620)",
                 "baud": "115200"
             }
         }

@@ -5,6 +5,7 @@ from zipfile import ZipFile, BadZipFile
 import re
 from datetime import datetime
 import shutil
+import time
 
 DATE_PATTERN = re.compile(r'_(\d{4}[01]\d[0-3]\d)')
 
@@ -19,11 +20,34 @@ def remove_macosx_artifacts(directory):
                 os.remove(os.path.join(root, name))
                 print(f"Removed file: {os.path.join(root, name)}")
 
+DOWNLOAD_ATTEMPTS = 3
+
+
+def fetch(url, attempts=DOWNLOAD_ATTEMPTS, backoff=2.0, timeout=60):
+    """GET with retries and exponential backoff; 404/410 are not retried."""
+    for attempt in range(1, attempts + 1):
+        try:
+            response = requests.get(url, timeout=timeout)
+            response.raise_for_status()
+            return response
+        except requests.RequestException as e:
+            status = getattr(getattr(e, "response", None), "status_code", None)
+            if status in (404, 410) or attempt == attempts:
+                raise
+            wait = backoff * 2 ** (attempt - 1)
+            print(f"Retry {attempt}/{attempts - 1} for {url} in {wait:.0f}s: {e}")
+            time.sleep(wait)
+
+
 def download_and_extract(url, extract_to):
+    """Download url into extract_to (unpacking zips).
+
+    Returns the list of file paths produced by this download (empty on error).
+    """
     print(url)
+    produced = []
     try:
-        response = requests.get(url)
-        response.raise_for_status()
+        response = fetch(url)
         file_name = os.path.basename(url)
         file_path = os.path.join(extract_to, file_name)
         
@@ -39,6 +63,8 @@ def download_and_extract(url, extract_to):
                         date_time = datetime(*zip_info.date_time)
                         mod_time = date_time.timestamp()
                         os.utime(extracted_path, (mod_time, mod_time))
+                        if not zip_info.is_dir():
+                            produced.append(os.path.normpath(extracted_path))
                         print(f"Extracted {zip_info.filename} to {extract_to}")
                 os.remove(file_path)
                 remove_macosx_artifacts(extract_to)
@@ -46,16 +72,27 @@ def download_and_extract(url, extract_to):
                 print(f"Error unpacking archive: {e}")
         else:
             print(f"Downloaded file saved to {file_path}")
+            produced.append(os.path.normpath(file_path))
     except requests.RequestException as e:
-        print(f"Error downloading from {url}: {e}")
+        status = getattr(getattr(e, "response", None), "status_code", None)
+        if status in (404, 410):
+            print(f"⚠️ WARNING: upstream link is dead (HTTP {status}), keeping the existing hex/manifest entry: {url}")
+        else:
+            print(f"Error downloading from {url}: {e}")
+    return produced
 
 
-def update_manifest(root, file, chip, version):
+def update_manifest(root, file, chip, version, notes=None):
+    """Add/refresh a manifest entry.
+
+    notes: optional notes from ti/task.json; when given it overwrites the
+    manifest notes, otherwise existing (hand-written) notes are kept.
+    """
     manifest_path = os.path.join("ti", "manifest.json")
     link = f"https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/{root}/{file}"
     root = root.replace("ti/", "")
     baud = "460800" if "460800" in file else "115200"
-    data = {chip: {file: {"ver": version, "link": link, "notes": "", "baud": baud}}}
+    data = {chip: {file: {"ver": version, "link": link, "notes": notes or "", "baud": baud}}}
     if os.path.exists(manifest_path):
         with open(manifest_path, "r+") as f:
             manifest = json.load(f)
@@ -70,6 +107,8 @@ def update_manifest(root, file, chip, version):
                 manifest[root][chip][file]["link"] = data[chip][file]["link"]
                 manifest[root][chip][file].setdefault("notes", "")
                 manifest[root][chip][file].setdefault("baud", baud)
+            if notes:
+                manifest[root][chip][file]["notes"] = notes
             f.seek(0)
             json.dump(manifest, f, indent=4)
             f.truncate()
@@ -150,10 +189,15 @@ def main():
     with open("ti/task.json", "r") as f:
         print("⬇️ Downloading files...")
         tasks = json.load(f)
-        for task in tasks:
-            dir_path = os.path.join("ti", task["type"])
-            os.makedirs(dir_path, exist_ok=True)
-            download_and_extract(task["link"], dir_path)
+    # path of every file produced by a task that carries "notes" -> notes
+    task_notes = {}
+    for task in tasks:
+        dir_path = os.path.join("ti", task["type"])
+        os.makedirs(dir_path, exist_ok=True)
+        produced = download_and_extract(task["link"], dir_path)
+        if task.get("notes"):
+            for path in produced:
+                task_notes[path] = task["notes"]
 
     print("📝 Updating filenames...")
     for root, dirs, files in os.walk("ti"):
@@ -173,6 +217,9 @@ def main():
                             date_str = get_creation_date(corresponding_hex)
                     if date_str:
                         new_hex_path = append_date_to_filename(hex_path, date_str)
+                        old_key = os.path.normpath(hex_path)
+                        if old_key in task_notes:
+                            task_notes[os.path.normpath(new_hex_path)] = task_notes.pop(old_key)
                         file = os.path.basename(new_hex_path)
                         print(file + ' renamed - ' + new_hex_path)
                 # else:
@@ -192,7 +239,8 @@ def main():
                 version = parts[-1].split(".")[
                     0
                 ]  # Assuming the version is the last part before '.hex'
-                update_manifest(root, file, chip, version)
+                update_manifest(root, file, chip, version,
+                                task_notes.get(os.path.normpath(hex_path)))
 
     # Calling the clean_directory function to remove unwanted files
     clean_directory("ti")

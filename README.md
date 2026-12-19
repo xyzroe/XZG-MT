@@ -44,6 +44,15 @@ Downloaded from:
 - [SONOFF Dongle Flasher](https://dongle.sonoff.tech/sonoff-dongle-flasher/)
 
 
+## 📝 Firmware notes
+
+Every entry in `ti/manifest.json` must have non-empty `notes` (the web app shows them behind the info button):
+
+- either a raw markdown URL (`https://raw.githubusercontent.com/.../*.md`, e.g. the upstream `CHANGELOG.md` at the release tag), which the app fetches and renders,
+- or markdown text (title, short changelog, links).
+
+Set the notes in `ti/task.json` with the optional `"notes"` key of a task: the pipeline writes them to every firmware file produced by that task (overwriting the manifest). Tasks without `"notes"` keep the notes already in the manifest. For firmwares published only in a feedback discussion (no tagged release yet), copy the changelog from the discussion into markdown text and link the discussion; once a tagged release with a `CHANGELOG.md` exists, switch the notes to the raw `CHANGELOG.md` URL at that tag.
+
 ## 🗂 Directory Structure
 
 - **.github**:
