@@ -3,12 +3,17 @@ import os
 import re
 import requests
 import sys
+import time
 from urllib.parse import urljoin, urlparse
 
 # File paths
 TASK_FILE = 'sl/task.json'
 MANIFEST_FILE = 'sl/manifest.json'
 SL_DIR = 'sl'
+
+# SL_NO_DOWNLOAD=1: reuse files already in sl/ instead of downloading them again
+# (local manifest regeneration without touching the repo tree).
+NO_DOWNLOAD = os.environ.get('SL_NO_DOWNLOAD') == '1'
 
 # GitHub repository info for generating raw URLs
 GITHUB_REPO = 'xyzroe/XZG-MT'
@@ -64,16 +69,27 @@ def fetch_files_from_github(folder_url):
         print(f"Error fetching {api_url}: {e}")
         return []
 
-def fetch_json_firmware_list(json_url):
-    """Fetches firmware list from JSON file (e.g., Sonoff)."""
+def fetch_json_firmware_list(json_url, attempts=3):
+    """Fetches firmware list from JSON file (e.g., Sonoff).
+
+    Retries a few times: the Sonoff server sometimes answers CI runners with a
+    non-JSON body (2026-12-19 run), which used to drop every Sonoff board.
+    """
     print(f"Fetching JSON firmware list: {json_url}")
-    try:
-        response = requests.get(json_url, headers=HEADERS)
-        response.raise_for_status()
-        return response.json()
-    except Exception as e:
-        print(f"Error fetching {json_url}: {e}")
-        return None
+    headers = dict(HEADERS, Accept='application/json')
+    for attempt in range(1, attempts + 1):
+        try:
+            response = requests.get(json_url, headers=headers, timeout=30)
+            response.raise_for_status()
+            data = response.json()
+            if isinstance(data, dict) and isinstance(data.get('firmwareList'), list):
+                return data
+            print(f"Error: unexpected JSON structure from {json_url}")
+        except Exception as e:
+            print(f"Error fetching {json_url} (attempt {attempt}/{attempts}): {e}")
+        if attempt < attempts:
+            time.sleep(5 * attempt)
+    return None
 
 def get_download_url_from_json(json_url, filename):
     """Forms download URL for file based on JSON URL."""
@@ -86,15 +102,18 @@ def get_download_url_from_json(json_url, filename):
 def download_file(url, local_path):
     """Downloads a file from URL to local path."""
     try:
-        response = requests.get(url, headers=HEADERS, stream=True)
+        response = requests.get(url, headers=HEADERS, stream=True, timeout=60)
         response.raise_for_status()
-        
+
         # Create directory if it doesn't exist
         os.makedirs(os.path.dirname(local_path), exist_ok=True)
-        
-        with open(local_path, 'wb') as f:
+
+        # Write to a temp file first so a broken download never replaces a good copy
+        tmp_path = local_path + '.part'
+        with open(tmp_path, 'wb') as f:
             for chunk in response.iter_content(chunk_size=8192):
                 f.write(chunk)
+        os.replace(tmp_path, local_path)
         
         print(f"Downloaded: {local_path}")
         return True
@@ -112,6 +131,31 @@ def sanitize_folder_name(name):
     # Replace characters that are invalid in folder names
     return re.sub(r'[<>:"/\\|?*]', '_', name).strip()
 
+def add_entry(manifest, fw_type, chip_family, board_name, filename, file_entry):
+    manifest.setdefault(fw_type, {}).setdefault(chip_family, {}).setdefault(board_name, {})[filename] = file_entry
+
+def add_local_files(config, chip_family, board_name, manifest, is_signed):
+    """Fallback when the JSON source is unavailable: list the files that earlier
+    runs already stored in sl/<fw_type>/<board>/, so the manifest keeps them."""
+    sanitized_board = sanitize_folder_name(board_name)
+    for fw_type, fw_config in config.items():
+        if not isinstance(fw_config, dict) or 'firmwareType' not in fw_config:
+            continue
+        local_dir = os.path.join(SL_DIR, fw_type, sanitized_board)
+        if not os.path.isdir(local_dir):
+            continue
+        for filename in sorted(os.listdir(local_dir)):
+            local_path = os.path.join(local_dir, filename)
+            if not os.path.isfile(local_path) or not filename.endswith('.gbl'):
+                continue
+            print(f"Keeping local file: {local_path}")
+            add_entry(manifest, fw_type, chip_family, board_name, filename, {
+                "ver": extract_version(filename),
+                "link": get_local_raw_url(local_path),
+                "baud": extract_baud(filename),
+                "signed": is_signed
+            })
+
 def process_json_firmware_config(config, chip_family, board_name, manifest):
     """Processes configuration with JSON firmware source (e.g., Sonoff)."""
     json_url = config.get('json')
@@ -123,8 +167,9 @@ def process_json_firmware_config(config, chip_family, board_name, manifest):
     
     # Get JSON with firmware
     json_data = fetch_json_firmware_list(json_url)
-    if not json_data or 'firmwareList' not in json_data:
-        print(f"Error: Invalid JSON structure from {json_url}")
+    if not json_data:
+        print(f"Warning: {json_url} unavailable, keeping local files for {board_name}")
+        add_local_files(config, chip_family, board_name, manifest, is_signed)
         return
     
     firmware_list = json_data['firmwareList']
@@ -160,30 +205,21 @@ def process_json_firmware_config(config, chip_family, board_name, manifest):
         local_dir = os.path.join(SL_DIR, fw_type, sanitized_board)
         local_path = os.path.join(local_dir, filename)
         
-        # Download file
-        if download_file(remote_url, local_path):
-            # Generate raw GitHub URL for the local file
-            download_url = get_local_raw_url(local_path)
+        # Download file (a failed download keeps an already stored copy)
+        if NO_DOWNLOAD and os.path.isfile(local_path):
+            ok = True
         else:
-            # If download fails, skip this file
+            ok = download_file(remote_url, local_path) or os.path.isfile(local_path)
+        if not ok:
             continue
-        
-        # Add to manifest
-        if fw_type not in manifest:
-            manifest[fw_type] = {}
-        if chip_family not in manifest[fw_type]:
-            manifest[fw_type][chip_family] = {}
-        if board_name not in manifest[fw_type][chip_family]:
-            manifest[fw_type][chip_family][board_name] = {}
-        
-        file_entry = {
+        download_url = get_local_raw_url(local_path)
+
+        add_entry(manifest, fw_type, chip_family, board_name, filename, {
             "ver": version,
             "link": download_url,
             "baud": baud_rate,
             "signed": is_signed
-        }
-        
-        manifest[fw_type][chip_family][board_name][filename] = file_entry
+        })
 
 def main():
     # 1. Read task.json
