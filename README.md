@@ -30,14 +30,12 @@ Downloaded from:
 ## 💚 Sl 
 <div align="center">
 
-![Zigbee Router](https://img.shields.io/badge/Zigbee_Router-2_files-brightgreen?style=for-the-badge) ![Zigbee NCP](https://img.shields.io/badge/Zigbee_NCP-91_files-brightgreen?style=for-the-badge&color=ff0000) ![OpenThread RCP](https://img.shields.io/badge/OpenThread-64_files-brightgreen?style=for-the-badge&color=0000ff) ![Multi PAN](https://img.shields.io/badge/Multi_PAN-65_files-brightgreen?style=for-the-badge&color=ffff00)
+![Zigbee Router](https://img.shields.io/badge/Zigbee_Router-11_files-brightgreen?style=for-the-badge) ![Zigbee NCP](https://img.shields.io/badge/Zigbee_NCP-33_files-brightgreen?style=for-the-badge&color=ff0000) ![OpenThread RCP](https://img.shields.io/badge/OpenThread-10_files-brightgreen?style=for-the-badge&color=0000ff) ![Multi PAN](https://img.shields.io/badge/Multi_PAN-12_files-brightgreen?style=for-the-badge&color=ffff00)
 
 </div>
 
 Indexed from:
 
-- [darkxst/silabs-firmware-builder](https://github.com/darkxst/silabs-firmware-builder)
-- [xsp1989/zigbeeFirmware](https://github.com/xsp1989/zigbeeFirmware)
 
 Downloaded from:
 

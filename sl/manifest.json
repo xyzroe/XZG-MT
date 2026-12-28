@@ -1,305 +1,35 @@
 {
-  "zb_router": {
-    "EFR32MG21": {
-      "SM-011 V1.0/ZYZBP008": {
-        "efr32mg21_zigbee_router_6.7.10.ota": {
-          "ver": "6.7.10",
-          "link": "https://raw.githubusercontent.com/xsp1989/zigbeeFirmware/master/firmware/ZigbeeBridge_SM-011-signed/Router-Singed/efr32mg21_zigbee_router_6.7.10.ota",
-          "baud": "115200",
-          "signed": true
-        },
-        "efr32mg21_zigbee_router_6.7.10.gbl": {
-          "ver": "6.7.10",
-          "link": "https://raw.githubusercontent.com/xsp1989/zigbeeFirmware/master/firmware/Zigbee3.0_Dongle-NoSigned/RouterForDongle/efr32mg21_zigbee_router_6.7.10.gbl",
-          "baud": "115200",
-          "signed": false
-        }
-      },
-      "Sonoff ZBDongle-E": {
-        "donglee_mg21_zigbeerouter_stable_9.0.2_115200.gbl": {
-          "ver": "9.0.2",
-          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff ZBDongle-E/donglee_mg21_zigbeerouter_stable_9.0.2_115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "donglee_mg21_zigbeerouter_stable_9.1.1_115200.gbl": {
-          "ver": "9.1.1",
-          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff ZBDongle-E/donglee_mg21_zigbeerouter_stable_9.1.1_115200.gbl",
-          "baud": "115200",
-          "signed": false
-        }
-      },
-      "Sonoff Dongle-LMG21": {
-        "donglelmg21_mg21_zigbeerouter_stable_9.0.2_115200.gbl": {
-          "ver": "9.0.2",
-          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff Dongle-LMG21/donglelmg21_mg21_zigbeerouter_stable_9.0.2_115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "donglelmg21_mg21_zigbeerouter_stable_9.1.1_115200.gbl": {
-          "ver": "9.1.1",
-          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff Dongle-LMG21/donglelmg21_mg21_zigbeerouter_stable_9.1.1_115200.gbl",
-          "baud": "115200",
-          "signed": false
-        }
-      }
-    },
-    "EFR32MG24": {
-      "Sonoff ZBDongle-M": {
-        "donglem_mg24_zigbeerouter_stable_1.0.0_115200_7.5.0.gbl": {
-          "ver": "1.0.0",
-          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff ZBDongle-M/donglem_mg24_zigbeerouter_stable_1.0.0_115200_7.5.0.gbl",
-          "baud": "115200",
-          "signed": false
-        }
-      },
-      "Sonoff ZBDongle-PMG24": {
-        "donglepmg24_mg24_zigbeerouter_stable_9.0.2_115200.gbl": {
-          "ver": "9.0.2",
-          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff ZBDongle-PMG24/donglepmg24_mg24_zigbeerouter_stable_9.0.2_115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "donglepmg24_mg24_zigbeerouter_stable_9.1.1_115200.gbl": {
-          "ver": "9.1.1",
-          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff ZBDongle-PMG24/donglepmg24_mg24_zigbeerouter_stable_9.1.1_115200.gbl",
-          "baud": "115200",
-          "signed": false
-        }
-      }
-    }
-  },
   "zigbee_ncp": {
     "EFR32MG21": {
-      "SM-011 V1.0/ZYZBP008": {
-        "ncp-uart-hw_6.10.3_115200.gbl": {
-          "ver": "6.10.3",
-          "link": "https://raw.githubusercontent.com/xsp1989/zigbeeFirmware/master/firmware/Zigbee3.0_Dongle-NoSigned/EZSP/ncp-uart-hw_6.10.3_115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw_7.3.1.0_460800.gbl": {
-          "ver": "7.3.1.0",
-          "link": "https://raw.githubusercontent.com/xsp1989/zigbeeFirmware/master/firmware/Zigbee3.0_Dongle-NoSigned/EZSP/ncp-uart-hw_7.3.1.0_460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "ncp-uart-hw_9.1.2.0_115200.gbl": {
-          "ver": "9.1.2.0",
-          "link": "https://raw.githubusercontent.com/xsp1989/zigbeeFirmware/master/firmware/Zigbee3.0_Dongle-NoSigned/EZSP/ncp-uart-hw_9.1.2.0_115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-sw_6.10.3_115200.gbl": {
-          "ver": "6.10.3",
-          "link": "https://raw.githubusercontent.com/xsp1989/zigbeeFirmware/master/firmware/Zigbee3.0_Dongle-NoSigned/EZSP/ncp-uart-sw_6.10.3_115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-sw_6.10.7.0_115200.gbl": {
-          "ver": "6.10.7.0",
-          "link": "https://raw.githubusercontent.com/xsp1989/zigbeeFirmware/master/firmware/Zigbee3.0_Dongle-NoSigned/EZSP/ncp-uart-sw_6.10.7.0_115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-sw_6.7.10_115200.gbl": {
-          "ver": "6.7.10",
-          "link": "https://raw.githubusercontent.com/xsp1989/zigbeeFirmware/master/firmware/Zigbee3.0_Dongle-NoSigned/EZSP/ncp-uart-sw_6.7.10_115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-sw_7.4.3.0_115200.gbl": {
-          "ver": "7.4.3.0",
-          "link": "https://raw.githubusercontent.com/xsp1989/zigbeeFirmware/master/firmware/Zigbee3.0_Dongle-NoSigned/EZSP/ncp-uart-sw_7.4.3.0_115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-sw_7.4.5.0_115200.gbl": {
-          "ver": "7.4.5.0",
-          "link": "https://raw.githubusercontent.com/xsp1989/zigbeeFirmware/master/firmware/Zigbee3.0_Dongle-NoSigned/EZSP/ncp-uart-sw_7.4.5.0_115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "nvm3_initfile.gbl": {
-          "ver": "0.0.0",
-          "link": "https://raw.githubusercontent.com/xsp1989/zigbeeFirmware/master/firmware/Zigbee3.0_Dongle-NoSigned/EZSP/nvm3_initfile.gbl",
-          "baud": "115200",
-          "signed": false
-        }
-      },
       "Sonoff ZBDongle-E": {
-        "ncp-uart-hw-v7.2.2.0-zbdonglee-115200.gbl": {
-          "ver": "7.2.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.2.2.0-zbdonglee-115200.gbl",
+        "donglee_mg21_zigbee_stable_6.10.3_115200.gbl": {
+          "ver": "6.10.3",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zigbee_ncp/Sonoff ZBDongle-E/donglee_mg21_zigbee_stable_6.10.3_115200.gbl",
           "baud": "115200",
           "signed": false
         },
-        "ncp-uart-hw-v7.2.2.0-zbdonglee-230400.gbl": {
-          "ver": "7.2.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.2.2.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.2.2.0-zbdonglee-none-115200.gbl": {
-          "ver": "7.2.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.2.2.0-zbdonglee-none-115200.gbl",
+        "donglee_mg21_zigbee_stable_7.4.1_115200.gbl": {
+          "ver": "7.4.1",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zigbee_ncp/Sonoff ZBDongle-E/donglee_mg21_zigbee_stable_7.4.1_115200.gbl",
           "baud": "115200",
           "signed": false
         },
-        "ncp-uart-hw-v7.2.3.0-zbdonglee-115200.gbl": {
-          "ver": "7.2.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.2.3.0-zbdonglee-115200.gbl",
+        "donglee_mg21_zigbee_stable_7.4.3_115200.gbl": {
+          "ver": "7.4.3",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zigbee_ncp/Sonoff ZBDongle-E/donglee_mg21_zigbee_stable_7.4.3_115200.gbl",
           "baud": "115200",
           "signed": false
         },
-        "ncp-uart-hw-v7.2.3.0-zbdonglee-230400.gbl": {
-          "ver": "7.2.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.2.3.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.2.3.0-zbdonglee-none-115200.gbl": {
-          "ver": "7.2.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.2.3.0-zbdonglee-none-115200.gbl",
+        "donglee_mg21_zigbee_stable_7.4.4_115200.gbl": {
+          "ver": "7.4.4",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zigbee_ncp/Sonoff ZBDongle-E/donglee_mg21_zigbee_stable_7.4.4_115200.gbl",
           "baud": "115200",
           "signed": false
         },
-        "ncp-uart-hw-v7.3.0.0-zbdonglee-115200.gbl": {
-          "ver": "7.3.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.3.0.0-zbdonglee-115200.gbl",
+        "donglee_mg21_zigbee_stable_8.0.2_115200.gbl": {
+          "ver": "8.0.2",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zigbee_ncp/Sonoff ZBDongle-E/donglee_mg21_zigbee_stable_8.0.2_115200.gbl",
           "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.0.0-zbdonglee-230400.gbl": {
-          "ver": "7.3.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.3.0.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.0.0-zbdonglee-none-115200.gbl": {
-          "ver": "7.3.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.3.0.0-zbdonglee-none-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.1.0-zbdonglee-115200.gbl": {
-          "ver": "7.3.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.3.1.0-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.1.0-zbdonglee-230400.gbl": {
-          "ver": "7.3.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.3.1.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.1.0-zbdonglee-none-115200.gbl": {
-          "ver": "7.3.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.3.1.0-zbdonglee-none-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.2.0-zbdonglee-115200.gbl": {
-          "ver": "7.3.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.3.2.0-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.2.0-zbdonglee-230400.gbl": {
-          "ver": "7.3.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.3.2.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.2.0-zbdonglee-none-115200.gbl": {
-          "ver": "7.3.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.3.2.0-zbdonglee-none-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.3.0-zbdonglee-115200.gbl": {
-          "ver": "7.3.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.3.3.0-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.3.0-zbdonglee-230400.gbl": {
-          "ver": "7.3.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.3.3.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.0.0-zbdonglee-115200.gbl": {
-          "ver": "7.4.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.4.0.0-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.0.0-zbdonglee-230400.gbl": {
-          "ver": "7.4.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.4.0.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.1.0-zbdonglee-115200.gbl": {
-          "ver": "7.4.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.4.1.0-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.1.0-zbdonglee-230400.gbl": {
-          "ver": "7.4.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.4.1.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.2.0-zbdonglee-115200.gbl": {
-          "ver": "7.4.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.4.2.0-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.2.0-zbdonglee-230400.gbl": {
-          "ver": "7.4.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.4.2.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.3.0-zbdonglee-115200.gbl": {
-          "ver": "7.4.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.4.3.0-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.3.0-zbdonglee-230400.gbl": {
-          "ver": "7.4.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.4.3.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.4.0-zbdonglee-115200.gbl": {
-          "ver": "7.4.4.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.4.4.0-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.4.0-zbdonglee-230400.gbl": {
-          "ver": "7.4.4.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.4.4.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.5.0-zbdonglee-115200.gbl": {
-          "ver": "7.4.5.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.4.5.0-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.5.0-zbdonglee-230400.gbl": {
-          "ver": "7.4.5.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ncp-uart-hw-v7.4.5.0-zbdonglee-230400.gbl",
-          "baud": "230400",
           "signed": false
         },
         "donglee_mg21_zigbee_stable_9.0.2_115200.gbl": {
@@ -317,7 +47,7 @@
         "donglee_mg21_zigbee_stable_9.0.2_921600.gbl": {
           "ver": "9.0.2",
           "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zigbee_ncp/Sonoff ZBDongle-E/donglee_mg21_zigbee_stable_9.0.2_921600.gbl",
-          "baud": "921600",
+          "baud": "115200",
           "signed": false
         },
         "donglee_mg21_zigbee_stable_9.1.1_115200.gbl": {
@@ -335,333 +65,29 @@
         "donglee_mg21_zigbee_stable_9.1.1_921600.gbl": {
           "ver": "9.1.1",
           "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zigbee_ncp/Sonoff ZBDongle-E/donglee_mg21_zigbee_stable_9.1.1_921600.gbl",
-          "baud": "921600",
-          "signed": false
-        }
-      },
-      "ZB-GW04 v1.1 - NO flow control": {
-        "ncp-uart-hw-v7.2.2.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "7.2.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.2.2.0-zb-gw04-1v1-115200.gbl",
           "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.2.2.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "7.2.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.2.2.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.2.2.0-zb-gw04-1v1-none-115200.gbl": {
-          "ver": "7.2.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.2.2.0-zb-gw04-1v1-none-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.2.3.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "7.2.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.2.3.0-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.2.3.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "7.2.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.2.3.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.2.3.0-zb-gw04-1v1-none-115200.gbl": {
-          "ver": "7.2.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.2.3.0-zb-gw04-1v1-none-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.0.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "7.3.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.3.0.0-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.0.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "7.3.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.3.0.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.0.0-zb-gw04-1v1-none-115200.gbl": {
-          "ver": "7.3.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.3.0.0-zb-gw04-1v1-none-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.1.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "7.3.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.3.1.0-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.1.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "7.3.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.3.1.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.1.0-zb-gw04-1v1-none-115200.gbl": {
-          "ver": "7.3.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.3.1.0-zb-gw04-1v1-none-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.2.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "7.3.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.3.2.0-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.2.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "7.3.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.3.2.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.2.0-zb-gw04-1v1-none-115200.gbl": {
-          "ver": "7.3.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.3.2.0-zb-gw04-1v1-none-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.3.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "7.3.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.3.3.0-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.3.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "7.3.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.3.3.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.0.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "7.4.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.4.0.0-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.0.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "7.4.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.4.0.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.1.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "7.4.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.4.1.0-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.1.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "7.4.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.4.1.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.2.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "7.4.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.4.2.0-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.2.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "7.4.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.4.2.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.3.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "7.4.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.4.3.0-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.3.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "7.4.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.4.3.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.4.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "7.4.4.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.4.4.0-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.4.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "7.4.4.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.4.4.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.5.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "7.4.5.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.4.5.0-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.5.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "7.4.5.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ncp-uart-hw-v7.4.5.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        }
-      },
-      "ZB-GW04 v1.2 - Hardware flow control": {
-        "ncp-uart-hw-v7.2.2.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "7.2.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.2.2.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.2.2.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "7.2.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.2.2.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.2.3.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "7.2.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.2.3.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.2.3.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "7.2.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.2.3.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.0.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "7.3.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.3.0.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.0.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "7.3.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.3.0.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.1.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "7.3.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.3.1.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.1.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "7.3.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.3.1.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.2.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "7.3.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.3.2.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.2.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "7.3.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.3.2.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.3.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "7.3.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.3.3.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.3.3.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "7.3.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.3.3.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.0.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "7.4.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.4.0.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.0.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "7.4.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.4.0.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.1.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "7.4.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.4.1.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.1.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "7.4.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.4.1.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.2.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "7.4.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.4.2.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.2.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "7.4.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.4.2.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.3.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "7.4.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.4.3.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.3.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "7.4.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.4.3.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.4.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "7.4.4.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.4.4.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.4.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "7.4.4.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.4.4.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.5.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "7.4.5.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.4.5.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ncp-uart-hw-v7.4.5.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "7.4.5.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ncp-uart-hw-v7.4.5.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
           "signed": false
         }
       },
       "Sonoff Dongle-LMG21": {
+        "donglelmg21_mg21_zigbee_stable_7.4.5_115200.gbl": {
+          "ver": "7.4.5",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zigbee_ncp/Sonoff Dongle-LMG21/donglelmg21_mg21_zigbee_stable_7.4.5_115200.gbl",
+          "baud": "115200",
+          "signed": false
+        },
+        "donglelmg21_mg21_zigbee_stable_7.5.0_115200.gbl": {
+          "ver": "7.5.0",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zigbee_ncp/Sonoff Dongle-LMG21/donglelmg21_mg21_zigbee_stable_7.5.0_115200.gbl",
+          "baud": "115200",
+          "signed": false
+        },
+        "donglelmg21_mg21_zigbee_stable_8.0.2_115200.gbl": {
+          "ver": "8.0.2",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zigbee_ncp/Sonoff Dongle-LMG21/donglelmg21_mg21_zigbee_stable_8.0.2_115200.gbl",
+          "baud": "115200",
+          "signed": false
+        },
         "donglelmg21_mg21_zigbee_stable_9.0.2_115200.gbl": {
           "ver": "9.0.2",
           "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zigbee_ncp/Sonoff Dongle-LMG21/donglelmg21_mg21_zigbee_stable_9.0.2_115200.gbl",
@@ -677,7 +103,7 @@
         "donglelmg21_mg21_zigbee_stable_9.0.2_921600.gbl": {
           "ver": "9.0.2",
           "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zigbee_ncp/Sonoff Dongle-LMG21/donglelmg21_mg21_zigbee_stable_9.0.2_921600.gbl",
-          "baud": "921600",
+          "baud": "115200",
           "signed": false
         },
         "donglelmg21_mg21_zigbee_stable_9.1.1_115200.gbl": {
@@ -695,7 +121,7 @@
         "donglelmg21_mg21_zigbee_stable_9.1.1_921600.gbl": {
           "ver": "9.1.1",
           "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zigbee_ncp/Sonoff Dongle-LMG21/donglelmg21_mg21_zigbee_stable_9.1.1_921600.gbl",
-          "baud": "921600",
+          "baud": "115200",
           "signed": false
         }
       }
@@ -723,7 +149,7 @@
         "donglem_mg24_zigbee_stable_1.0.1_921600_8.2.2.gbl": {
           "ver": "1.0.1",
           "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zigbee_ncp/Sonoff ZBDongle-M/donglem_mg24_zigbee_stable_1.0.1_921600_8.2.2.gbl",
-          "baud": "921600",
+          "baud": "115200",
           "signed": false
         },
         "donglem_mg24_zigbee_stable_1.0.2_115200_9.1.0.gbl": {
@@ -741,7 +167,7 @@
         "donglem_mg24_zigbee_stable_1.0.2_921600_9.1.0.gbl": {
           "ver": "1.0.2",
           "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zigbee_ncp/Sonoff ZBDongle-M/donglem_mg24_zigbee_stable_1.0.2_921600_9.1.0.gbl",
-          "baud": "921600",
+          "baud": "115200",
           "signed": false
         }
       },
@@ -761,7 +187,7 @@
         "donglepmg24_mg24_zigbee_stable_9.0.2_921600.gbl": {
           "ver": "9.0.2",
           "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zigbee_ncp/Sonoff ZBDongle-PMG24/donglepmg24_mg24_zigbee_stable_9.0.2_921600.gbl",
-          "baud": "921600",
+          "baud": "115200",
           "signed": false
         },
         "donglepmg24_mg24_zigbee_stable_9.1.1_115200.gbl": {
@@ -779,7 +205,7 @@
         "donglepmg24_mg24_zigbee_stable_9.1.1_921600.gbl": {
           "ver": "9.1.1",
           "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zigbee_ncp/Sonoff ZBDongle-PMG24/donglepmg24_mg24_zigbee_stable_9.1.1_921600.gbl",
-          "baud": "921600",
+          "baud": "115200",
           "signed": false
         }
       }
@@ -787,189 +213,7 @@
   },
   "multipan": {
     "EFR32MG21": {
-      "SM-011 V1.0/ZYZBP008": {
-        "rcp-uart_nsw_115200_v4.2.0.gbl": {
-          "ver": "4.2.0",
-          "link": "https://raw.githubusercontent.com/xsp1989/zigbeeFirmware/master/firmware/Zigbee3.0_Dongle-NoSigned/RCPMultiPAN/rcp-uart_nsw_115200_v4.2.0.gbl",
-          "baud": "115200",
-          "signed": false
-        }
-      },
       "Sonoff ZBDongle-E": {
-        "rcp-uart-802154-v4.2.2-zbdonglee-115200.gbl": {
-          "ver": "4.2.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.2.2-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.2.2-zbdonglee-230400.gbl": {
-          "ver": "4.2.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.2.2-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.2.2-zbdonglee-460800.gbl": {
-          "ver": "4.2.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.2.2-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.2.3-zbdonglee-115200.gbl": {
-          "ver": "4.2.3",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.2.3-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.2.3-zbdonglee-230400.gbl": {
-          "ver": "4.2.3",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.2.3-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.2.3-zbdonglee-460800.gbl": {
-          "ver": "4.2.3",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.2.3-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.0-zbdonglee-115200.gbl": {
-          "ver": "4.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.3.0-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.0-zbdonglee-230400.gbl": {
-          "ver": "4.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.3.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.0-zbdonglee-460800.gbl": {
-          "ver": "4.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.3.0-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.1-zbdonglee-115200.gbl": {
-          "ver": "4.3.1",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.3.1-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.1-zbdonglee-230400.gbl": {
-          "ver": "4.3.1",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.3.1-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.1-zbdonglee-460800.gbl": {
-          "ver": "4.3.1",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.3.1-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.2-zbdonglee-115200.gbl": {
-          "ver": "4.3.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.3.2-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.2-zbdonglee-230400.gbl": {
-          "ver": "4.3.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.3.2-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.2-zbdonglee-460800.gbl": {
-          "ver": "4.3.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.3.2-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.3-zbdonglee-230400.gbl": {
-          "ver": "4.3.3",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.3.3-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.3-zbdonglee-460800.gbl": {
-          "ver": "4.3.3",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.3.3-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.0-zbdonglee-230400.gbl": {
-          "ver": "4.4.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.4.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.0-zbdonglee-460800.gbl": {
-          "ver": "4.4.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.4.0-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.1-zbdonglee-230400.gbl": {
-          "ver": "4.4.1",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.4.1-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.1-zbdonglee-460800.gbl": {
-          "ver": "4.4.1",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.4.1-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.2-zbdonglee-230400.gbl": {
-          "ver": "4.4.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.4.2-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.2-zbdonglee-460800.gbl": {
-          "ver": "4.4.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.4.2-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.3-zbdonglee-230400.gbl": {
-          "ver": "4.4.3",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.4.3-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.3-zbdonglee-460800.gbl": {
-          "ver": "4.4.3",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.4.3-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.4-zbdonglee-230400.gbl": {
-          "ver": "4.4.4",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.4.4-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.4-zbdonglee-460800.gbl": {
-          "ver": "4.4.4",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.4.4-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.5-zbdonglee-230400.gbl": {
-          "ver": "4.4.5",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.4.5-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.5-zbdonglee-460800.gbl": {
-          "ver": "4.4.5",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/rcp-uart-802154-v4.4.5-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
         "donglee_mg21_multipan_beta_4.6.0_115200.gbl": {
           "ver": "4.6.0",
           "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/multipan/Sonoff ZBDongle-E/donglee_mg21_multipan_beta_4.6.0_115200.gbl",
@@ -985,221 +229,7 @@
         "donglee_mg21_multipan_stable_4.6.0_921600.gbl": {
           "ver": "4.6.0",
           "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/multipan/Sonoff ZBDongle-E/donglee_mg21_multipan_stable_4.6.0_921600.gbl",
-          "baud": "921600",
-          "signed": false
-        }
-      },
-      "ZB-GW04 v1.1 - NO flow control": {
-        "rcp-uart-802154-v4.2.2-zb-gw04-1v1-115200.gbl": {
-          "ver": "4.2.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.2.2-zb-gw04-1v1-115200.gbl",
           "baud": "115200",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.2.2-zb-gw04-1v1-230400.gbl": {
-          "ver": "4.2.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.2.2-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.2.2-zb-gw04-1v1-460800.gbl": {
-          "ver": "4.2.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.2.2-zb-gw04-1v1-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.2.3-zb-gw04-1v1-115200.gbl": {
-          "ver": "4.2.3",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.2.3-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.2.3-zb-gw04-1v1-230400.gbl": {
-          "ver": "4.2.3",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.2.3-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "4.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.3.0-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "4.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.3.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.1-zb-gw04-1v1-115200.gbl": {
-          "ver": "4.3.1",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.3.1-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.1-zb-gw04-1v1-230400.gbl": {
-          "ver": "4.3.1",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.3.1-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.2-zb-gw04-1v1-115200.gbl": {
-          "ver": "4.3.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.3.2-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.2-zb-gw04-1v1-230400.gbl": {
-          "ver": "4.3.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.3.2-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.3-zb-gw04-1v1-230400.gbl": {
-          "ver": "4.3.3",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.3.3-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "4.4.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.4.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.1-zb-gw04-1v1-230400.gbl": {
-          "ver": "4.4.1",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.4.1-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.2-zb-gw04-1v1-230400.gbl": {
-          "ver": "4.4.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.4.2-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.3-zb-gw04-1v1-230400.gbl": {
-          "ver": "4.4.3",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.4.3-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.4-zb-gw04-1v1-230400.gbl": {
-          "ver": "4.4.4",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.4.4-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.5-zb-gw04-1v1-230400.gbl": {
-          "ver": "4.4.5",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/rcp-uart-802154-v4.4.5-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        }
-      },
-      "ZB-GW04 v1.2 - Hardware flow control": {
-        "rcp-uart-802154-v4.2.2-zb-gw04-1v2-115200.gbl": {
-          "ver": "4.2.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/rcp-uart-802154-v4.2.2-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.2.2-zb-gw04-1v2-230400.gbl": {
-          "ver": "4.2.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/rcp-uart-802154-v4.2.2-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.2.3-zb-gw04-1v2-115200.gbl": {
-          "ver": "4.2.3",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/rcp-uart-802154-v4.2.3-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.2.3-zb-gw04-1v2-230400.gbl": {
-          "ver": "4.2.3",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/rcp-uart-802154-v4.2.3-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "4.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/rcp-uart-802154-v4.3.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "4.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/rcp-uart-802154-v4.3.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.1-zb-gw04-1v2-115200.gbl": {
-          "ver": "4.3.1",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/rcp-uart-802154-v4.3.1-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.1-zb-gw04-1v2-230400.gbl": {
-          "ver": "4.3.1",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/rcp-uart-802154-v4.3.1-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.2-zb-gw04-1v2-115200.gbl": {
-          "ver": "4.3.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/rcp-uart-802154-v4.3.2-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.2-zb-gw04-1v2-230400.gbl": {
-          "ver": "4.3.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/rcp-uart-802154-v4.3.2-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.3.3-zb-gw04-1v2-230400.gbl": {
-          "ver": "4.3.3",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/rcp-uart-802154-v4.3.3-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "4.4.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/rcp-uart-802154-v4.4.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.1-zb-gw04-1v2-230400.gbl": {
-          "ver": "4.4.1",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/rcp-uart-802154-v4.4.1-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.2-zb-gw04-1v2-230400.gbl": {
-          "ver": "4.4.2",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/rcp-uart-802154-v4.4.2-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.3-zb-gw04-1v2-230400.gbl": {
-          "ver": "4.4.3",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/rcp-uart-802154-v4.4.3-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.4-zb-gw04-1v2-230400.gbl": {
-          "ver": "4.4.4",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/rcp-uart-802154-v4.4.4-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "rcp-uart-802154-v4.4.5-zb-gw04-1v2-230400.gbl": {
-          "ver": "4.4.5",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/rcp-uart-802154-v4.4.5-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
           "signed": false
         }
       },
@@ -1219,7 +249,7 @@
         "donglelmg21_mg21_multipan_stable_4.6.0_921600.gbl": {
           "ver": "4.6.0",
           "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/multipan/Sonoff Dongle-LMG21/donglelmg21_mg21_multipan_stable_4.6.0_921600.gbl",
-          "baud": "921600",
+          "baud": "115200",
           "signed": false
         }
       }
@@ -1241,7 +271,7 @@
         "donglem_mg24_multipan_stable_1.0.3_921600_4.6.0.gbl": {
           "ver": "1.0.3",
           "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/multipan/Sonoff ZBDongle-M/donglem_mg24_multipan_stable_1.0.3_921600_4.6.0.gbl",
-          "baud": "921600",
+          "baud": "115200",
           "signed": false
         }
       },
@@ -1261,7 +291,7 @@
         "donglepmg24_mg24_multipan_stable_4.6.0_921600.gbl": {
           "ver": "4.6.0",
           "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/multipan/Sonoff ZBDongle-PMG24/donglepmg24_mg24_multipan_stable_4.6.0_921600.gbl",
-          "baud": "921600",
+          "baud": "115200",
           "signed": false
         }
       }
@@ -1270,184 +300,16 @@
   "openthread_rcp": {
     "EFR32MG21": {
       "Sonoff ZBDongle-E": {
-        "ot-rcp-v2.2.2.0-zbdonglee-115200.gbl": {
-          "ver": "2.2.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.2.2.0-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ot-rcp-v2.2.2.0-zbdonglee-230400.gbl": {
-          "ver": "2.2.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.2.2.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.2.2.0-zbdonglee-460800.gbl": {
-          "ver": "2.2.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.2.2.0-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "ot-rcp-v2.2.3.0-zbdonglee-115200.gbl": {
-          "ver": "2.2.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.2.3.0-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ot-rcp-v2.2.3.0-zbdonglee-230400.gbl": {
-          "ver": "2.2.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.2.3.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.2.3.0-zbdonglee-460800.gbl": {
-          "ver": "2.2.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.2.3.0-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "ot-rcp-v2.3.0.0-zbdonglee-115200.gbl": {
-          "ver": "2.3.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.3.0.0-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ot-rcp-v2.3.0.0-zbdonglee-230400.gbl": {
-          "ver": "2.3.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.3.0.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.3.0.0-zbdonglee-460800.gbl": {
-          "ver": "2.3.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.3.0.0-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "ot-rcp-v2.3.1.0-zbdonglee-115200.gbl": {
-          "ver": "2.3.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.3.1.0-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ot-rcp-v2.3.1.0-zbdonglee-230400.gbl": {
-          "ver": "2.3.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.3.1.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.3.1.0-zbdonglee-460800.gbl": {
-          "ver": "2.3.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.3.1.0-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "ot-rcp-v2.3.2.0-zbdonglee-115200.gbl": {
-          "ver": "2.3.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.3.2.0-zbdonglee-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ot-rcp-v2.3.2.0-zbdonglee-230400.gbl": {
-          "ver": "2.3.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.3.2.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.3.2.0-zbdonglee-460800.gbl": {
-          "ver": "2.3.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.3.2.0-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "ot-rcp-v2.3.3.0-zbdonglee-230400.gbl": {
-          "ver": "2.3.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.3.3.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.3.3.0-zbdonglee-460800.gbl": {
-          "ver": "2.3.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.3.3.0-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "ot-rcp-v2.4.0.0-zbdonglee-230400.gbl": {
-          "ver": "2.4.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.4.0.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.0.0-zbdonglee-460800.gbl": {
-          "ver": "2.4.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.4.0.0-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "ot-rcp-v2.4.1.0-zbdonglee-230400.gbl": {
-          "ver": "2.4.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.4.1.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.1.0-zbdonglee-460800.gbl": {
-          "ver": "2.4.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.4.1.0-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "ot-rcp-v2.4.2.0-zbdonglee-230400.gbl": {
-          "ver": "2.4.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.4.2.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.2.0-zbdonglee-460800.gbl": {
-          "ver": "2.4.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.4.2.0-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "ot-rcp-v2.4.3.0-zbdonglee-230400.gbl": {
-          "ver": "2.4.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.4.3.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.3.0-zbdonglee-460800.gbl": {
-          "ver": "2.4.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.4.3.0-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "ot-rcp-v2.4.4.0-zbdonglee-230400.gbl": {
-          "ver": "2.4.4.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.4.4.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.4.0-zbdonglee-460800.gbl": {
-          "ver": "2.4.4.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.4.4.0-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "ot-rcp-v2.4.5.0-zbdonglee-230400.gbl": {
-          "ver": "2.4.5.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.4.5.0-zbdonglee-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.5.0-zbdonglee-460800.gbl": {
-          "ver": "2.4.5.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zbdonglee/ot-rcp-v2.4.5.0-zbdonglee-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
         "donglee_mg21_openthread_stable_2.4.4_115200.gbl": {
           "ver": "2.4.4",
           "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/openthread_rcp/Sonoff ZBDongle-E/donglee_mg21_openthread_stable_2.4.4_115200.gbl",
           "baud": "115200",
+          "signed": false
+        },
+        "donglee_mg21_openthread_stable_2.4.4_460800.gbl": {
+          "ver": "2.4.4",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/openthread_rcp/Sonoff ZBDongle-E/donglee_mg21_openthread_stable_2.4.4_460800.gbl",
+          "baud": "460800",
           "signed": false
         },
         "donglee_mg21_openthread_stable_3.1.1_115200.gbl": {
@@ -1457,225 +319,17 @@
           "signed": false
         }
       },
-      "ZB-GW04 v1.1 - NO flow control": {
-        "ot-rcp-v2.2.2.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "2.2.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.2.2.0-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ot-rcp-v2.2.2.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "2.2.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.2.2.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.2.2.0-zb-gw04-1v1-460800.gbl": {
-          "ver": "2.2.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.2.2.0-zb-gw04-1v1-460800.gbl",
-          "baud": "460800",
-          "signed": false
-        },
-        "ot-rcp-v2.2.3.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "2.2.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.2.3.0-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ot-rcp-v2.2.3.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "2.2.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.2.3.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.3.0.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "2.3.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.3.0.0-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ot-rcp-v2.3.0.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "2.3.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.3.0.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.3.1.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "2.3.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.3.1.0-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ot-rcp-v2.3.1.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "2.3.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.3.1.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.3.2.0-zb-gw04-1v1-115200.gbl": {
-          "ver": "2.3.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.3.2.0-zb-gw04-1v1-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ot-rcp-v2.3.2.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "2.3.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.3.2.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.3.3.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "2.3.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.3.3.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.0.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "2.4.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.4.0.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.1.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "2.4.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.4.1.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.2.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "2.4.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.4.2.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.3.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "2.4.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.4.3.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.4.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "2.4.4.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.4.4.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.5.0-zb-gw04-1v1-230400.gbl": {
-          "ver": "2.4.5.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v1/ot-rcp-v2.4.5.0-zb-gw04-1v1-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        }
-      },
-      "ZB-GW04 v1.2 - Hardware flow control": {
-        "ot-rcp-v2.2.2.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "2.2.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ot-rcp-v2.2.2.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ot-rcp-v2.2.2.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "2.2.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ot-rcp-v2.2.2.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.2.3.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "2.2.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ot-rcp-v2.2.3.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ot-rcp-v2.2.3.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "2.2.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ot-rcp-v2.2.3.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.3.0.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "2.3.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ot-rcp-v2.3.0.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ot-rcp-v2.3.0.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "2.3.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ot-rcp-v2.3.0.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.3.1.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "2.3.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ot-rcp-v2.3.1.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ot-rcp-v2.3.1.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "2.3.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ot-rcp-v2.3.1.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.3.2.0-zb-gw04-1v2-115200.gbl": {
-          "ver": "2.3.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ot-rcp-v2.3.2.0-zb-gw04-1v2-115200.gbl",
-          "baud": "115200",
-          "signed": false
-        },
-        "ot-rcp-v2.3.2.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "2.3.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ot-rcp-v2.3.2.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.3.3.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "2.3.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ot-rcp-v2.3.3.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.0.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "2.4.0.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ot-rcp-v2.4.0.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.1.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "2.4.1.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ot-rcp-v2.4.1.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.2.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "2.4.2.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ot-rcp-v2.4.2.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.3.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "2.4.3.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ot-rcp-v2.4.3.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.4.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "2.4.4.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ot-rcp-v2.4.4.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        },
-        "ot-rcp-v2.4.5.0-zb-gw04-1v2-230400.gbl": {
-          "ver": "2.4.5.0",
-          "link": "https://raw.githubusercontent.com/darkxst/silabs-firmware-builder/main/firmware_builds/zb-gw04-1v2/ot-rcp-v2.4.5.0-zb-gw04-1v2-230400.gbl",
-          "baud": "230400",
-          "signed": false
-        }
-      },
       "Sonoff Dongle-LMG21": {
         "donglelmg21_mg21_openthread_stable_2.4.4_115200.gbl": {
           "ver": "2.4.4",
           "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/openthread_rcp/Sonoff Dongle-LMG21/donglelmg21_mg21_openthread_stable_2.4.4_115200.gbl",
           "baud": "115200",
+          "signed": false
+        },
+        "donglelmg21_mg21_openthread_stable_2.4.4_460800.gbl": {
+          "ver": "2.4.4",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/openthread_rcp/Sonoff Dongle-LMG21/donglelmg21_mg21_openthread_stable_2.4.4_460800.gbl",
+          "baud": "460800",
           "signed": false
         },
         "donglelmg21_mg21_openthread_stable_3.1.1_115200.gbl": {
@@ -1712,6 +366,86 @@
           "ver": "3.1.1",
           "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/openthread_rcp/Sonoff ZBDongle-PMG24/donglepmg24_mg24_openthread_stable_3.1.1_460800.gbl",
           "baud": "460800",
+          "signed": false
+        }
+      }
+    }
+  },
+  "zb_router": {
+    "EFR32MG21": {
+      "Sonoff ZBDongle-E": {
+        "donglee_mg21_zigbeerouter_stable_6.10.3_115200.gbl": {
+          "ver": "6.10.3",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff ZBDongle-E/donglee_mg21_zigbeerouter_stable_6.10.3_115200.gbl",
+          "baud": "115200",
+          "signed": false
+        },
+        "donglee_mg21_zigbeerouter_stable_7.4.3_115200.gbl": {
+          "ver": "7.4.3",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff ZBDongle-E/donglee_mg21_zigbeerouter_stable_7.4.3_115200.gbl",
+          "baud": "115200",
+          "signed": false
+        },
+        "donglee_mg21_zigbeerouter_stable_8.0.2_115200.gbl": {
+          "ver": "8.0.2",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff ZBDongle-E/donglee_mg21_zigbeerouter_stable_8.0.2_115200.gbl",
+          "baud": "115200",
+          "signed": false
+        },
+        "donglee_mg21_zigbeerouter_stable_9.0.2_115200.gbl": {
+          "ver": "9.0.2",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff ZBDongle-E/donglee_mg21_zigbeerouter_stable_9.0.2_115200.gbl",
+          "baud": "115200",
+          "signed": false
+        },
+        "donglee_mg21_zigbeerouter_stable_9.1.1_115200.gbl": {
+          "ver": "9.1.1",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff ZBDongle-E/donglee_mg21_zigbeerouter_stable_9.1.1_115200.gbl",
+          "baud": "115200",
+          "signed": false
+        }
+      },
+      "Sonoff Dongle-LMG21": {
+        "donglelmg21_mg21_zigbeerouter_stable_7.5.0_115200.gbl": {
+          "ver": "7.5.0",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff Dongle-LMG21/donglelmg21_mg21_zigbeerouter_stable_7.5.0_115200.gbl",
+          "baud": "115200",
+          "signed": false
+        },
+        "donglelmg21_mg21_zigbeerouter_stable_9.0.2_115200.gbl": {
+          "ver": "9.0.2",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff Dongle-LMG21/donglelmg21_mg21_zigbeerouter_stable_9.0.2_115200.gbl",
+          "baud": "115200",
+          "signed": false
+        },
+        "donglelmg21_mg21_zigbeerouter_stable_9.1.1_115200.gbl": {
+          "ver": "9.1.1",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff Dongle-LMG21/donglelmg21_mg21_zigbeerouter_stable_9.1.1_115200.gbl",
+          "baud": "115200",
+          "signed": false
+        }
+      }
+    },
+    "EFR32MG24": {
+      "Sonoff ZBDongle-M": {
+        "donglem_mg24_zigbeerouter_stable_1.0.0_115200_7.5.0.gbl": {
+          "ver": "1.0.0",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff ZBDongle-M/donglem_mg24_zigbeerouter_stable_1.0.0_115200_7.5.0.gbl",
+          "baud": "115200",
+          "signed": false
+        }
+      },
+      "Sonoff ZBDongle-PMG24": {
+        "donglepmg24_mg24_zigbeerouter_stable_9.0.2_115200.gbl": {
+          "ver": "9.0.2",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff ZBDongle-PMG24/donglepmg24_mg24_zigbeerouter_stable_9.0.2_115200.gbl",
+          "baud": "115200",
+          "signed": false
+        },
+        "donglepmg24_mg24_zigbeerouter_stable_9.1.1_115200.gbl": {
+          "ver": "9.1.1",
+          "link": "https://raw.githubusercontent.com/xyzroe/XZG-MT/fw_files/sl/zb_router/Sonoff ZBDongle-PMG24/donglepmg24_mg24_zigbeerouter_stable_9.1.1_115200.gbl",
+          "baud": "115200",
           "signed": false
         }
       }
