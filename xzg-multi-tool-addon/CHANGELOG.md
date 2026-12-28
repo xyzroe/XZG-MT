@@ -1,3 +1,7 @@
+## v0.4.5
+
+- fix(web): close the SLZB-07 toggle column that broke the layout (#132) by @xyzroe
+
 ## v0.4.4
 
 - feat(silabs): ZBT-2 preset, enter the bootloader through the ESP32-S3 bridge command mode (#92) (#127) by @xyzroe
