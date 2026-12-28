@@ -35,6 +35,8 @@ jobs:
         pip install requests
 
     - name: Download, prepare files and update manifest
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         python3 .github/scripts/process_sl.py
     
