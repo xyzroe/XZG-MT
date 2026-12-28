@@ -24,6 +24,14 @@ HEADERS = {
     'User-Agent': 'Firmware-Manifest-Generator'
 }
 
+# Unauthenticated GitHub API calls share 60 requests/hour per runner IP; the
+# 2026-12-28 run got "403 rate limit exceeded" for every folder source and
+# dropped all non-Sonoff boards. Authenticate when a token is available.
+GITHUB_TOKEN = os.environ.get('GITHUB_TOKEN') or os.environ.get('GH_TOKEN')
+API_HEADERS = dict(HEADERS, Accept='application/vnd.github+json')
+if GITHUB_TOKEN:
+    API_HEADERS['Authorization'] = f'Bearer {GITHUB_TOKEN}'
+
 def get_github_api_url(web_url):
     """Converts GitHub web interface URL to API URL."""
     # Example: https://github.com/user/repo/tree/branch/path
@@ -53,21 +61,69 @@ def extract_baud(filename):
         return match.group(1)
     return "115200"
 
-def fetch_files_from_github(folder_url):
-    """Fetches list of files from GitHub folder."""
+def fetch_files_from_github(folder_url, attempts=3):
+    """Fetches list of files from GitHub folder.
+
+    Returns None (not []) when the listing is unavailable (rate limit, network,
+    unexpected body), so the caller can keep the previous manifest entries
+    instead of silently dropping the board.
+    """
     api_url = get_github_api_url(folder_url)
     if not api_url:
         print(f"Error: Could not parse URL {folder_url}")
-        return []
+        return None
 
     print(f"Fetching: {api_url}")
+    for attempt in range(1, attempts + 1):
+        try:
+            response = requests.get(api_url, headers=API_HEADERS, timeout=30)
+            response.raise_for_status()
+            data = response.json()
+            if isinstance(data, list):
+                return data
+            print(f"Error: unexpected JSON structure from {api_url}")
+        except Exception as e:
+            print(f"Error fetching {api_url} (attempt {attempt}/{attempts}): {e}")
+        if attempt < attempts:
+            time.sleep(5 * attempt)
+    return None
+
+def folder_raw_prefix(folder_url):
+    """https://github.com/o/r/tree/b/p -> https://raw.githubusercontent.com/o/r/b/p/"""
+    match = re.search(r"github\.com/([^/]+)/([^/]+)/tree/([^/]+)/?(.*)", folder_url or '')
+    if not match:
+        return None
+    owner, repo, branch, path = match.groups()
+    path = path.strip('/')
+    return f"https://raw.githubusercontent.com/{owner}/{repo}/{branch}/" + (path + '/' if path else '')
+
+def load_previous_manifest():
     try:
-        response = requests.get(api_url, headers=HEADERS)
-        response.raise_for_status()
-        return response.json()
-    except Exception as e:
-        print(f"Error fetching {api_url}: {e}")
-        return []
+        with open(MANIFEST_FILE, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (FileNotFoundError, ValueError):
+        return {}
+
+def keep_previous_folder_entries(previous, manifest, fw_type, chip_family, board_name, folder_url, mask):
+    """Fallback when a folder listing is unavailable: copy the entries that the
+    previous manifest had for this board/type from this exact folder."""
+    prefix = folder_raw_prefix(folder_url)
+    if not prefix:
+        return 0
+    old = previous.get(fw_type, {}).get(chip_family, {}).get(board_name, {})
+    kept = 0
+    for filename, entry in old.items():
+        link = entry.get('link', '') if isinstance(entry, dict) else ''
+        # same folder only, not a subfolder
+        if not link.startswith(prefix) or '/' in link[len(prefix):]:
+            continue
+        if mask and mask not in filename:
+            continue
+        add_entry(manifest, fw_type, chip_family, board_name, filename, entry)
+        kept += 1
+    print(f"Warning: {folder_url} unavailable, kept {kept} previous entries for {board_name} / {fw_type}")
+    return kept
 
 def fetch_json_firmware_list(json_url, attempts=3):
     """Fetches firmware list from JSON file (e.g., Sonoff).
@@ -230,6 +286,7 @@ def main():
         print(f"File {TASK_FILE} not found.")
         return
 
+    previous = load_previous_manifest()
     manifest = {}
 
     # 2. Traverse task.json structure
@@ -267,6 +324,10 @@ def main():
 
                     # Get list of files
                     files = fetch_files_from_github(target_folder)
+                    if files is None:
+                        keep_previous_folder_entries(previous, manifest, fw_type, chip_family,
+                                                     board_name, target_folder, mask)
+                        continue
 
                     for file_info in files:
                         filename = file_info['name']

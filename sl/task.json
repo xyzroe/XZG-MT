@@ -3,7 +3,11 @@
     "SM-011 V1.0/ZYZBP008": [
       {
         "zigbee_ncp": {
-          "folder": "https://github.com/xsp1989/zigbeeFirmware/tree/master/firmware/ZigbeeBridge_SM-011-signed",
+          "folder": "https://github.com/xsp1989/zigbeeFirmware/tree/master/firmware/ZigbeeBridge_SM-011-signed/EZSP",
+          "signed": true
+        },
+        "openthread_rcp": {
+          "folder": "https://github.com/xsp1989/zigbeeFirmware/tree/master/firmware/ZigbeeBridge_SM-011-signed/ot-rcp",
           "signed": true
         },
         "zb_router": {

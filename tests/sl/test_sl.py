@@ -208,3 +208,68 @@ def test_sanitize_folder_name(sl, raw, clean):
 
 def test_get_local_raw_url(sl):
     assert sl.get_local_raw_url("sl/zigbee_ncp/B/f.gbl") == OWN_RAW + "sl/zigbee_ncp/B/f.gbl"
+
+
+# ------------------------------------------------- board/type parity (#130 regression)
+def configured_pairs(tasks):
+    """(chip, board, fw_type) for every firmware type task.json asks for."""
+    pairs = set()
+    for chip, boards in tasks.items():
+        for board, configs in boards.items():
+            for cfg in configs:
+                for k, v in cfg.items():
+                    if k in FW_TYPES and isinstance(v, dict):
+                        pairs.add((chip, board, k))
+    return pairs
+
+
+def test_every_configured_board_and_type_in_manifest(tasks, manifest):
+    # The 2026-12-28 run hit the GitHub API rate limit and silently dropped
+    # SM-011 V1.0/ZYZBP008, ZB-GW04 v1.1/v1.2 and the darkxst ZBDongle-E files.
+    missing = sorted(p for p in configured_pairs(tasks)
+                     if not manifest.get(p[2], {}).get(p[0], {}).get(p[1]))
+    assert not missing, f"boards/types without firmware: {missing}"
+
+
+def test_no_board_type_lost_vs_base(base_ref, manifest):
+    old = json.loads(_git("show", f"{base_ref}:sl/manifest.json").stdout)
+    lost = []
+    for fw_type, chips in old.items():
+        for chip, boards in chips.items():
+            for board, files in boards.items():
+                if files and not manifest.get(fw_type, {}).get(chip, {}).get(board):
+                    lost.append((fw_type, chip, board))
+    assert not lost, f"manifest lost boards vs {base_ref}: {lost}"
+
+
+def test_folder_outage_keeps_previous_entries(sl, tasks, manifest, tmp_path, monkeypatch):
+    # Every source unavailable (rate limit + Sonoff non-JSON): the regenerated
+    # manifest must still contain every board/type/file of the previous one.
+    prev = tmp_path / "manifest.json"
+    prev.write_text(json.dumps(manifest))
+    monkeypatch.setattr(sl, "MANIFEST_FILE", str(prev))
+    monkeypatch.setattr(sl, "TASK_FILE", str(SL / "task.json"))
+    monkeypatch.setattr(sl, "SL_DIR", str(SL))
+    monkeypatch.setattr(sl, "fetch_files_from_github", lambda *a, **k: None)
+    monkeypatch.setattr(sl, "fetch_json_firmware_list", lambda *a, **k: None)
+    sl.main()
+    new = json.loads(prev.read_text())
+    before = {(t, c, b, f) for t, cs in manifest.items() for c, bs in cs.items()
+              for b, fs in bs.items() for f in fs}
+    after = {(t, c, b, f) for t, cs in new.items() for c, bs in cs.items()
+             for b, fs in bs.items() for f in fs}
+    assert before - after == set()
+
+
+def test_fetch_files_rate_limited_returns_none(sl, monkeypatch):
+    class R:
+        def raise_for_status(self):
+            raise Exception("403 Client Error: rate limit exceeded")
+    monkeypatch.setattr(sl.requests, "get", lambda *a, **k: R())
+    monkeypatch.setattr(sl.time, "sleep", lambda s: None)
+    assert sl.fetch_files_from_github("https://github.com/o/r/tree/main/x") is None
+
+
+def test_folder_raw_prefix(sl):
+    assert sl.folder_raw_prefix("https://github.com/o/r/tree/main/a/b") == \
+        "https://raw.githubusercontent.com/o/r/main/a/b/"
