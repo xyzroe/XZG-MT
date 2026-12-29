@@ -494,7 +494,7 @@ function loadTiItems(bundle: NvramBundle): TiItems {
     if (!r) throw new Error("Old NVRAM dump has an unexpected layout and cannot be repaired");
     return r;
   };
-  const ids = [...TI_OCB_LEGACY_IDS];
+  const ids: number[] = [...TI_OCB_LEGACY_IDS];
   for (const [start, max] of TI_OCB_LEGACY_TABLES) for (let i = 0; i < max; i++) ids.push(start + i);
   for (const id of ids) {
     const hex = findLegacy(legacyMap, id);

@@ -506,8 +506,8 @@ class NVRAM {
       const names = Object.keys(nameToId);
       let idx = 0;
       for (const [name, itemId] of Object.entries(nameToId)) {
-        const section = obj[name];
-        if (!section) continue;
+        const section = obj[name] as Record<string, string> | undefined;
+        if (!section || typeof section !== "object") continue;
         idx++;
         for (const subKey of Object.keys(section)) {
           const subId = this.osalIdFromHex(subKey);
@@ -1134,6 +1134,10 @@ export class TiTools {
   // NVRAM methods - delegated to NVRAM
   public async nvramReadAll(progress?: (pct: number, label?: string) => void): Promise<NvramBundle> {
     return this.nvram.readAll(progress);
+  }
+
+  public async ocbReadItems(progress?: (pct: number, label?: string) => void): Promise<NvramBundle> {
+    return this.nvram.readOcbItems(progress);
   }
 
   public async nvramEraseAll(progress?: (pct: number, label?: string) => void): Promise<void> {

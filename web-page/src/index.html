@@ -819,6 +819,18 @@
                             <i class="bi bi-upload me-1"></i>Write to device
                         </button>
                     </div>
+                    <div class="d-flex gap-2 justify-content-evenly w-100 nv-actions mt-2">
+                        <button id="btnOcbExport" class="btn btn-outline-primary"
+                            title="Read the network from the device and save it as an Open Coordinator Backup (zigpy / Z2M / ZHA format)">
+                            <i class="bi bi-box-arrow-down me-1"></i>Export OCB
+                        </button>
+                        <button id="btnOcbConvert" class="btn btn-outline-secondary"
+                            title="Offline: convert a saved NVRAM/NVM3 dump to OCB (no device needed)">
+                            <i class="bi bi-arrow-left-right me-1"></i>Convert dump to OCB
+                        </button>
+                    </div>
+                    <div class="small text-muted mt-1">"Write to device" also accepts an Open Coordinator Backup: it is
+                        converted to the native format of the connected chip (frame counters get a safety margin).</div>
                 </div>
             </div>
             <div class="row g-2 mt-2">

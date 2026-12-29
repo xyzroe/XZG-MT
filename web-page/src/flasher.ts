@@ -25,6 +25,7 @@ import {
   writeM33SecondaryIeeeAddress,
 } from "./tools/ti";
 import { SilabsTools } from "./tools/sl";
+import { isOcb, describeOcb, tiBundleToOcb, ocbToTiBundle, nvm3ToOcb, ocbToNvm3, NvramBundle, Nvm3BackupLike } from "./tools/ocb";
 import { EnergyChart } from "./energy-chart";
 import { CCDebugger } from "./tools/cc-debugger";
 import { CCLoader } from "./tools/cc-loader";
@@ -89,6 +90,8 @@ import {
   bootloaderVersionEl,
   getModelBtn,
   btnNvWrite,
+  btnOcbExport,
+  btnOcbConvert,
   btnEnergyScan,
   btnEnergyScanStop,
   energyScanDuration,
@@ -732,8 +735,22 @@ btnNvWrite?.addEventListener("click", async () => {
         throw err;
       }
 
-      const j = JSON.parse(text);
-      if (
+      let j = JSON.parse(text);
+      if (isOcb(j)) {
+        log("Open Coordinator Backup detected: " + describeOcb(j as any));
+        const converted = await ocbToNative(j);
+        for (const w of converted.warnings) log("OCB: " + w);
+        if (
+          !window.confirm(
+            `Restore this network to the device?\n\n${describeOcb(j as any)}\n\nThis replaces the network credentials on the device. Back it up first.` +
+              (converted.warnings.length ? `\n\nWarnings:\n- ${converted.warnings.join("\n- ")}` : ""),
+          )
+        ) {
+          nvProgressReset("Canceled");
+          return false;
+        }
+        j = converted.result;
+      } else if (
         getSelectedFamily() === "sl" &&
         !window.confirm(
           "Restore these NVM3 tokens? This replaces saved network credentials and counters. Use only with a compatible firmware/token table.",
@@ -2974,6 +2991,81 @@ async function flash(detectedTiFamily?: TiChipFamily | null) {
 
   setTimeout(() => flashWarning?.classList.add("d-none"), 500);
 }
+
+// ----------------- Open Coordinator Backup -----------------
+async function readOcbTemplate(): Promise<NvramBundle | Nvm3BackupLike> {
+  nvProgressSetColor("primary");
+  await sleep(300);
+  if (getSelectedFamily() === "sl") {
+    if (!sl_tools) throw new Error("SilabsTools not initialized");
+    return (await sl_tools.backupNvm3(nvProgress)) as Nvm3BackupLike;
+  }
+  if (!ti_tools) throw new Error("TiTools not initialized");
+  return ti_tools.ocbReadItems(nvProgress);
+}
+
+function nativeToOcb(native: any, source: string) {
+  if (native && native.format === "xzg-mt-silabs-nvm3") return nvm3ToOcb(native, { source });
+  return tiBundleToOcb(native, { source, coordinatorIeee: ieeeMacEl?.value || undefined });
+}
+
+async function ocbToNative(ocb: unknown): Promise<{ result: any; warnings: string[] }> {
+  const template = await readOcbTemplate();
+  if ((template as any).format === "xzg-mt-silabs-nvm3") return ocbToNvm3(ocb, template as Nvm3BackupLike);
+  return ocbToTiBundle(ocb, template as NvramBundle);
+}
+
+function saveOcb(ocb: any) {
+  const filename = saveToFile(JSON.stringify(ocb, null, 2) + "\n", "application/json", "json", "OCB", chipModelEl?.value, ocb?.coordinator_ieee || ieeeMacEl?.value);
+  log("Open Coordinator Backup saved to " + filename);
+}
+
+btnOcbExport?.addEventListener("click", async () => {
+  await withButtonStatus(btnOcbExport!, async () => {
+    try {
+      const native = await readOcbTemplate();
+      const { result, warnings } = nativeToOcb(native, "XZG-MT " + (getSelectedFamily() === "sl" ? "EmberZNet" : "Z-Stack"));
+      for (const w of warnings) log("OCB: " + w);
+      log(describeOcb(result));
+      saveOcb(result);
+      nvProgress(100, "Done");
+      return true;
+    } catch (e: any) {
+      log("OCB export error: " + (e?.message || String(e)));
+      nvProgressReset("Error");
+      throw e;
+    }
+  });
+});
+
+btnOcbConvert?.addEventListener("click", async () => {
+  await withButtonStatus(btnOcbConvert!, async () => {
+    try {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = "application/json,.json";
+      const file = await new Promise<File | null>((resolve) => {
+        input.addEventListener("change", () => resolve(input.files?.[0] || null), { once: true });
+        input.addEventListener("cancel", () => resolve(null), { once: true });
+        input.click();
+      });
+      if (!file) {
+        log("Dump file not selected");
+        return false;
+      }
+      const j = JSON.parse(await file.text());
+      if (isOcb(j)) throw new Error("This file is already an Open Coordinator Backup; use Write to device to restore it");
+      const { result, warnings } = nativeToOcb(j, "XZG-MT converter (" + file.name + ")");
+      for (const w of warnings) log("OCB: " + w);
+      log(describeOcb(result));
+      saveOcb(result);
+      return true;
+    } catch (e: any) {
+      log("OCB convert error: " + (e?.message || String(e)));
+      throw e;
+    }
+  });
+});
 
 // ----------------- NVRAM helpers (delegated to ti_tools) -----------------
 async function nvramReadAll(): Promise<any> {

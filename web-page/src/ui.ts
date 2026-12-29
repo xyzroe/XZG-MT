@@ -181,6 +181,8 @@ const nvramTitle = document.getElementById("nvramTitle") as HTMLHeadingElement |
 const nvramDescription = document.getElementById("nvramDescription") as HTMLDivElement | null;
 export const btnNvRead = document.getElementById("btnNvRead") as HTMLButtonElement | null;
 export const btnNvErase = document.getElementById("btnNvErase") as HTMLButtonElement | null;
+export const btnOcbExport = document.getElementById("btnOcbExport") as HTMLButtonElement | null;
+export const btnOcbConvert = document.getElementById("btnOcbConvert") as HTMLButtonElement | null;
 export const btnNvWrite = document.getElementById("btnNvWrite") as HTMLButtonElement | null;
 export const nvProgressEl = document.getElementById("nvProgress") as HTMLDivElement | null;
 
