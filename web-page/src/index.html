@@ -819,6 +819,14 @@
                             <i class="bi bi-upload me-1"></i>Write to device
                         </button>
                     </div>
+                    <div class="d-flex gap-2 justify-content-evenly w-100 nv-actions mt-2">
+                        <button id="btnOcbExport" class="btn btn-outline-primary"
+                            title="Read the network from the device and save it as an Open Coordinator Backup (zigpy / Z2M / ZHA format)">
+                            <i class="bi bi-box-arrow-down me-1"></i>Export OCB
+                        </button>
+                    </div>
+                    <div class="small text-muted mt-1">"Write to device" also accepts an Open Coordinator Backup: it is
+                        converted to the native format of the connected chip (frame counters get a safety margin).</div>
                 </div>
             </div>
             <div class="row g-2 mt-2">
@@ -833,6 +841,18 @@
             </div>
         </div>
 
+
+        <div id="ocbConvertSection" class="section">
+            <h2 class="h6">Open Coordinator Backup converter</h2>
+            <div class="small text-muted mb-2">Works offline, no device needed. Native dump (XZG-MT NVRAM/NVM3 JSON) &rarr;
+                OCB. OCB &rarr; native: you are also asked for a native dump of the TARGET stick (its NV layout, alignment,
+                table sizes / token table are needed); the result can be restored later with "Write to device".</div>
+            <div class="d-flex gap-2 justify-content-evenly w-100">
+                <button id="btnOcbConvert" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left-right me-1"></i>Convert file
+                </button>
+            </div>
+        </div>
 
         <div id="actionsSection" class="section opacity-50 pe-none" aria-disabled="true">
             <h2 class="h6">Actions</h2>
