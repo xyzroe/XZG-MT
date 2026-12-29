@@ -3,17 +3,13 @@ import { sleep, toHex } from "../utils/index";
 import { saveToFile } from "../utils/http";
 import { SpinelClient, OpenThreadRcpInfo } from "./spinel";
 import { crc32 } from "../utils/crc";
+import { NvramBundle, TI_NVRAM_FORMAT, TI_NVRAM_VERSION, TI_OCB_EXTENDED, TI_OCB_LEGACY_IDS, TI_OCB_LEGACY_TABLES, isLegacyTiDump, nvKey } from "./ocb";
 
 export type TiChipFamily = "cc26xx" | "cc26xx-m33" | "cc2538";
 
 // Re-export for backwards compatibility
 export type { OpenThreadRcpInfo } from "./spinel";
 
-interface NvramBundle {
-  LEGACY?: Record<string, string>;
-  legacy?: Record<string, string>;
-  [section: string]: Record<string, string> | undefined;
-}
 
 // ---------------- NVRAM Class ----------------
 class NVRAM {
@@ -92,6 +88,10 @@ class NVRAM {
           if (calc !== rfcs) {
             continue parseLoop;
           }
+          // only the synchronous reply to this request (SRSP = 0x60 | subsystem), ignore AREQ callbacks
+          if ((cmd0 & 0xe0) === 0x20 && (rcmd0 !== (0x60 | (cmd0 & 0x1f)) || rcmd1 !== (cmd1 & 0xff))) {
+            continue parseLoop;
+          }
           clearDone({ cmd0: rcmd0, cmd1: rcmd1, payload: new Uint8Array(rpayload) });
           return;
         }
@@ -136,7 +136,8 @@ class NVRAM {
       if (!resp) break;
       const st = resp.payload[0] ?? 1;
       if (!this.statusOk(st)) break;
-      const chunk = Array.from(resp.payload.subarray(1));
+      // reply is status, len, value (herdsman znp/definition.ts osalNvReadExt); older XZG-MT kept `len` as data
+      const chunk = Array.from(resp.payload.subarray(2, 2 + (resp.payload[1] ?? 0)));
       if (chunk.length === 0) break;
       out.push(...chunk);
       offset += chunk.length;
@@ -150,28 +151,40 @@ class NVRAM {
       idHi = (id >> 8) & 0xff;
     const lenLo = length & 0xff,
       lenHi = (length >> 8) & 0xff;
-    const resp = await this.sendMtAndWait(0x21, 0x07, [idLo, idHi, lenLo, lenHi], 2000);
+    // id, len u16, initlen u8, initvalue (herdsman osalNvItemInit); 0 init bytes, the value is written next
+    const resp = await this.sendMtAndWait(0x21, 0x07, [idLo, idHi, lenLo, lenHi, 0], 2000);
     if (!resp) return false;
     const st = resp.payload[0] ?? 1;
     return this.statusOk(st) || st === 9;
   }
 
+  // osalNvWriteExt: id u16, offset u16, len u16, value (herdsman znp/definition.ts); chunks like herdsman writeItem
   private async sysOsalNvWrite(id: number, value: Uint8Array, offset = 0): Promise<boolean> {
-    const idLo = id & 0xff,
-      idHi = (id >> 8) & 0xff;
-    const offLo = offset & 0xff,
-      offHi = (offset >> 8) & 0xff;
-    const len = value.length & 0xff;
-    const payload = [idLo, idHi, offLo, offHi, len, ...Array.from(value)];
-    const resp = await this.sendMtAndWait(0x21, 0x09, payload, 4000);
-    if (!resp) return false;
-    return this.statusOk(resp.payload[0] ?? 1);
+    for (let pos = 0; pos < value.length || (value.length === 0 && pos === 0); pos += 240) {
+      const chunk = value.subarray(pos, Math.min(value.length, pos + 240));
+      const off = offset + pos;
+      const payload = [
+        id & 0xff,
+        (id >> 8) & 0xff,
+        off & 0xff,
+        (off >> 8) & 0xff,
+        chunk.length & 0xff,
+        (chunk.length >> 8) & 0xff,
+        ...Array.from(chunk),
+      ];
+      const resp = await this.sendMtAndWait(0x21, 0x1d, payload, 4000);
+      if (!resp || !this.statusOk(resp.payload[0] ?? 1)) return false;
+      if (value.length === 0) break;
+    }
+    return true;
   }
 
   private async sysOsalNvDelete(id: number): Promise<boolean> {
     const idLo = id & 0xff,
       idHi = (id >> 8) & 0xff;
-    const resp = await this.sendMtAndWait(0x21, 0x12, [idLo, idHi], 2000);
+    const len = (await this.sysOsalNvLength(id)) ?? 0;
+    // id, len u16 (herdsman osalNvDelete)
+    const resp = await this.sendMtAndWait(0x21, 0x12, [idLo, idHi, len & 0xff, (len >> 8) & 0xff], 2000);
     if (!resp) return false;
     return this.statusOk(resp.payload[0] ?? 1);
   }
@@ -207,7 +220,8 @@ class NVRAM {
       if (!resp) return null;
       const st = resp.payload[0] ?? 1;
       if (!this.statusOk(st)) return null;
-      const chunk = Array.from(resp.payload.subarray(1));
+      // reply is status, len, value (herdsman znp/definition.ts nvRead)
+      const chunk = Array.from(resp.payload.subarray(2, 2 + (resp.payload[1] ?? 0)));
       if (chunk.length === 0) break;
       out.push(...chunk);
       offset += chunk.length;
@@ -236,8 +250,9 @@ class NVRAM {
 
   private async sysNvWrite(itemId: number, subId: number, value: Uint8Array): Promise<boolean> {
     const sysId = 0x01;
-    for (let offset = 0; offset < value.length; offset += 244) {
-      const slice = value.subarray(offset, Math.min(value.length, offset + 244));
+    // sysid, itemid u16, subid u16, offset u16, len u8, value (herdsman znp/definition.ts nvWrite)
+    for (let offset = 0; offset < value.length; offset += 240) {
+      const slice = value.subarray(offset, Math.min(value.length, offset + 240));
       const payload = [
         sysId,
         itemId & 0xff,
@@ -246,6 +261,7 @@ class NVRAM {
         (subId >> 8) & 0xff,
         offset & 0xff,
         (offset >> 8) & 0xff,
+        slice.length & 0xff,
         ...Array.from(slice),
       ];
       const resp = await this.sendMtAndWait(0x21, 0x34, payload, 3000);
@@ -342,10 +358,59 @@ class NVRAM {
     progress?.(0, "Reading...");
     const legacy = await this.readLegacyFull(progress);
     const extended = await this.readExtendedAll(progress);
-    const payload: NvramBundle = { LEGACY: legacy };
+    const payload: NvramBundle = { format: TI_NVRAM_FORMAT, version: TI_NVRAM_VERSION, LEGACY: legacy };
     if (extended) Object.assign(payload, extended);
     progress?.(100, "Done");
     return payload;
+  }
+
+  // Only the NV items the open coordinator backup needs (herdsman AdapterBackup.createBackup), much faster than readAll
+  public async readOcbItems(progress?: (pct: number, label?: string) => void): Promise<NvramBundle> {
+    const legacy: Record<string, string> = {};
+    const toHex = (v: Uint8Array) => Array.from(v, (b) => b.toString(16).padStart(2, "0")).join("");
+    const readLegacy = async (id: number): Promise<boolean> => {
+      const len = await this.sysOsalNvLength(id);
+      if (!len) return false;
+      const val = await this.sysOsalNvReadExtAll(id, Math.min(len, 4096));
+      if (val.length !== len) throw new Error(`NV item ${nvKey(id)}: read ${val.length} of ${len} bytes`);
+      legacy[nvKey(id)] = toHex(val);
+      return true;
+    };
+    const steps = TI_OCB_LEGACY_IDS.length + TI_OCB_LEGACY_TABLES.length + TI_OCB_EXTENDED.length;
+    let step = 0;
+    for (const id of TI_OCB_LEGACY_IDS) {
+      await readLegacy(id);
+      progress?.((++step / steps) * 100, `NV ${nvKey(id)}`);
+    }
+    const out: NvramBundle = { format: TI_NVRAM_FORMAT, version: TI_NVRAM_VERSION, LEGACY: legacy };
+    const extSupported = (await this.sysNvLength(0x0001, 0x0000)) !== null;
+    if (!extSupported) {
+      for (const [start, max] of TI_OCB_LEGACY_TABLES) {
+        for (let i = 0; i < max; i++) if (!(await readLegacy(start + i))) break;
+        progress?.((++step / steps) * 100, `NV table ${nvKey(start)}`);
+      }
+    } else {
+      for (const [name, itemId] of TI_OCB_EXTENDED) {
+        const section: Record<string, string> = {};
+        for (let subId = 0; subId <= 0xffff; subId++) {
+          const len = await this.sysNvLength(itemId, subId);
+          if (!len) break;
+          const val = await this.sysNvRead(itemId, subId, len);
+          if (!val || val.length !== len) throw new Error(`NV ${name}[${subId}]: short read`);
+          section[nvKey(subId)] = toHex(val);
+        }
+        if (Object.keys(section).length) out[name] = section;
+        progress?.((++step / steps) * 100, `NV ${name}`);
+      }
+    }
+    return out;
+  }
+
+  // SYS_RESET_REQ type 1 (soft), works over a TCP bridge without control lines; no reply is expected
+  public async softReset(): Promise<void> {
+    const payload = [0x01];
+    const fcs = this.xorFcs([1, 0x41, 0x00, ...payload]);
+    await this.link.write(new Uint8Array([0xfe, 1, 0x41, 0x00, ...payload, fcs]));
   }
 
   public async eraseAll(progress?: (pct: number, label?: string) => void): Promise<void> {
@@ -401,7 +466,11 @@ class NVRAM {
     const logCb = log || this.logger;
     // const progressCb = progress || ((pct: number, label?: string) => this.progressCallback(pct, label || ""));
     progress?.(0, "Writing...");
-    const legacy: Record<string, string> = obj.legacy || obj.LEGACY || {};
+    if (isLegacyTiDump(obj))
+      throw new Error(
+        "This NVRAM dump was made by an older XZG-MT that lost one byte per NV read; writing it would corrupt the adapter. Convert it to an open coordinator backup and restore that instead.",
+      );
+    const legacy: Record<string, string> = (obj.legacy || obj.LEGACY || {}) as Record<string, string>;
     const total = Math.max(1, Object.keys(legacy).length);
     let count = 0;
     for (const key of Object.keys(legacy)) {
@@ -410,8 +479,11 @@ class NVRAM {
       if (!hex) continue;
       const bytes = new Uint8Array(hex.match(/.{1,2}/g)?.map((h: string) => parseInt(h, 16)) || []);
       try {
+        const existing = await this.sysOsalNvLength(id);
+        if (existing && existing !== bytes.length) await this.sysOsalNvDelete(id);
         await this.sysOsalNvItemInit(id, bytes.length);
-        await this.sysOsalNvWrite(id, bytes, 0);
+        const ok = await this.sysOsalNvWrite(id, bytes, 0);
+        if (!ok) throw new Error("write rejected");
         logCb(`NVRAM LEGACY write 0x${id.toString(16)} len=${bytes.length} => OK`);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
