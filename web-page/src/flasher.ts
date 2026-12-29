@@ -3038,23 +3038,41 @@ btnOcbExport?.addEventListener("click", async () => {
   });
 });
 
+function pickJsonFile(): Promise<File | null> {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "application/json,.json";
+  return new Promise<File | null>((resolve) => {
+    input.addEventListener("change", () => resolve(input.files?.[0] || null), { once: true });
+    input.addEventListener("cancel", () => resolve(null), { once: true });
+    input.click();
+  });
+}
+
 btnOcbConvert?.addEventListener("click", async () => {
   await withButtonStatus(btnOcbConvert!, async () => {
     try {
-      const input = document.createElement("input");
-      input.type = "file";
-      input.accept = "application/json,.json";
-      const file = await new Promise<File | null>((resolve) => {
-        input.addEventListener("change", () => resolve(input.files?.[0] || null), { once: true });
-        input.addEventListener("cancel", () => resolve(null), { once: true });
-        input.click();
-      });
+      const file = await pickJsonFile();
       if (!file) {
         log("Dump file not selected");
         return false;
       }
       const j = JSON.parse(await file.text());
-      if (isOcb(j)) throw new Error("This file is already an Open Coordinator Backup; use Write to device to restore it");
+      if (isOcb(j)) {
+        log("OCB -> native: select a native dump of the target stick (template)");
+        const tFile = await pickJsonFile();
+        if (!tFile) {
+          log("Template dump not selected");
+          return false;
+        }
+        const template = JSON.parse(await tFile.text());
+        const isSl = template?.format === "xzg-mt-silabs-nvm3";
+        const { result, warnings } = isSl ? ocbToNvm3(j, template) : ocbToTiBundle(j, template);
+        for (const w of warnings) log("OCB: " + w);
+        const filename = saveToFile(JSON.stringify(result, null, 2) + "\n", "application/json", "json", isSl ? "NVM3-from-OCB" : "NVRAM-from-OCB", undefined, (j as any).coordinator_ieee);
+        log("Native backup saved to " + filename + " (restore it with Write to device)");
+        return true;
+      }
       const { result, warnings } = nativeToOcb(j, "XZG-MT converter (" + file.name + ")");
       for (const w of warnings) log("OCB: " + w);
       log(describeOcb(result));
