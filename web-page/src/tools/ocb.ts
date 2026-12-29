@@ -611,7 +611,7 @@ export function tiBundleToOcb(bundle: NvramBundle, opts: TiToOcbOptions = {}): C
   let netKey: Uint8Array;
   let keySeq = 0;
   const akBuf = items.legacy.get(NV.NWK_ACTIVE_KEY_INFO);
-  const kdL = layout(KEY_DESC_FIELDS, al);
+  const kdL = layout(KEY_DESC_FIELDS, false); // nwkKeyDescriptor is packed (17 bytes) on every Z-Stack
   if (akBuf && akBuf.length >= 17) {
     if (lostOverlaps(items.missing.get(NV.NWK_ACTIVE_KEY_INFO), 0, 17))
       throw new Error("Cannot convert: the network key is incomplete in this old dump");
@@ -814,7 +814,7 @@ export function ocbToTiBundle(
   nib.setU8("SecurityLevel", ocb.security_level);
   nib.setU8("nwkUpdateId", ocb.nwk_update_id);
 
-  const kdL = layout(KEY_DESC_FIELDS, al);
+  const kdL = layout(KEY_DESC_FIELDS, false); // nwkKeyDescriptor is packed (17 bytes) on every Z-Stack
   const kd = new StructView(new Uint8Array(kdL.length), kdL);
   kd.setU8("keySeqNum", ocb.network_key.sequence_number);
   kd.setBytes("key", hexToBytes(ocb.network_key.key));

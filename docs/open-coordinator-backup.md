@@ -46,3 +46,12 @@ NETWORK_MANAGEMENT 0x1E125 (channel mask), RESTORED_EUI64 0x1E12A, CHILD_TABLE 0
 ## Firmware wish list
 - Expose these items over the serial API (ZNP SYS_OSAL_NV_READ/EXT, EZSP getTokenData) — already present.
 - Keep NV/token ids stable; a native "export OCB" command could reuse the mapping above.
+
+## Hardware findings (CC2652P7, Z-Stack 20261207, 2026-12-29)
+- `nwkKeyDescriptor` (NV 0x003A/0x003B) is packed: 17 bytes even on aligned (CC26xx) builds. An 18-byte write is rejected.
+- Do NOT wipe by deleting NV items one by one before a restore: afterwards `osalNvItemInit` and `SYS_NV_CREATE` report
+  success/created but create nothing, so the NIB cannot be written. Recovery: set ZCD_NV_STARTUP_OPTION (0x0003) = 0x03,
+  reset, start the stack once (ZDO_STARTUP_FROM_APP) so it creates the NIB, then restore over the existing items.
+- Verified round trip: export OCB -> clear -> form -> restore OCB -> start (devState 9) -> export: PAN, ext PAN, channel,
+  mask, update id, IEEE, security level, key and key sequence equal; frame counter +3750 (>= the 2500 margin; Z-Stack
+  rounds the stored counter up on start).
