@@ -37,7 +37,7 @@ NWK_SEC_MATERIAL_TABLE 0x07.
 
 ## Silabs EmberZNet (NVM3 tokens, XZG-MT `xzg-mt-silabs-nvm3` v2)
 Creator keys: NODE_DATA 0x1EE64 (PAN, ExtPAN, channel, nwkUpdateId, txPower), KEYS 0x1EB79 (network key + seq),
-NONCE_COUNTER 0x1E563 (NWK frame counter), ALTERNATE_KEY 0x1E475, TRUST_CENTER 0x1E124 (TC EUI64 + mode + key),
+NONCE_COUNTER 0x1E563 (NWK frame counter in units of 4096: counter = token << 12 | 1; on restore token = ceil(counter / 4096)), ALTERNATE_KEY 0x1E475, TRUST_CENTER 0x1E124 (TC EUI64 + mode + key),
 NETWORK_MANAGEMENT 0x1E125 (channel mask), RESTORED_EUI64 0x1E12A, CHILD_TABLE 0x10580, KEY_TABLE 0x10600.
 - With PSA key storage (`psaKeyStorage`), keys in tokens are zeroed; the restore path imports them into PSA.
 - Token restore uses the token table of the running firmware (template); missing tokens -> warning, not error.
