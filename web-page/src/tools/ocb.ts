@@ -1001,10 +1001,21 @@ function token(buf: Uint8Array, idx: TokenEntry[], key: number, minSize: number,
 //  tokTypeStackNetworkManagement { u32 activeChannels; u16 managerNodeId; u8 updateId; }                    7(+pad)
 //  tokTypeStackKeyTable        u8[25]: eui64[8], key[16], info                                              25
 //  tokTypeStackChildTable      { u8 eui64[8]; u8 status; u16 id; }                                          11+
-//  NONCE_COUNTER               u32 (outgoing NWK frame counter, persisted ahead of the live value)
+//  NONCE_COUNTER               u32 outgoing NWK frame counter in units of 4096 (after boot the stack runs at
+//                              token << 12 | 1; seen on EmberZNet 7.4 / 8.x, see xzg_radio_component zb_backup.c)
 // NODE_DATA / NETWORK_MANAGEMENT / CHILD_TABLE offsets are not used by herdsman and are UNVERIFIED on hardware.
 const ND = { panId: 0, txPower: 2, channel: 3, stackProfile: 4, nodeType: 5, nodeId: 6, extPan: 8 } as const;
 const EMBER_COORDINATOR = 0x01;
+
+/** NONCE_COUNTER token -> NWK frame counter the stack resumes from (token << 12 | 1), clamped to u32. */
+export function nonceTokenToFrameCounter(tok: number): number {
+  return Math.min(0xffffffff, (tok >>> 0) * 4096 + 1);
+}
+
+/** NWK frame counter -> NONCE_COUNTER token, rounded up so the restored counter never goes backward. */
+export function frameCounterToNonceToken(fc: number): number {
+  return Math.ceil((fc >>> 0) / 4096);
+}
 
 export type Nvm3ToOcbOptions = { source?: string };
 
@@ -1095,7 +1106,7 @@ export function nvm3ToOcb(backupIn: Nvm3BackupLike, opts: Nvm3ToOcbOptions = {})
     network_key: {
       key: bytesToHex(keys.slice(0, 16)),
       sequence_number: keys[16],
-      frame_counter: u32(nonce, 0),
+      frame_counter: nonceTokenToFrameCounter(u32(nonce, 0)),
     },
     devices: [...devices.values()],
   };
@@ -1159,7 +1170,7 @@ export function ocbToNvm3(
 
   const fc = addFrameCounterMargin(ocb.network_key.frame_counter, margin);
   if (fc > FRAME_COUNTER_WARN) warnings.push("Network frame counter is close to its limit; plan a network key change.");
-  setU32(nonce, 0, fc);
+  setU32(nonce, 0, frameCounterToNonceToken(fc));
 
   // TC: keep mode bits from the target, coordinator EUI64, TC link key (OCB ezsp.hashed_tclk, else random as
   // herdsman FORM_CONFIG / zigpy do; devices only use it for new joins, existing keys are in the key table)
