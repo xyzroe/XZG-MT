@@ -1,125 +1,68 @@
 name: Release Notification
 
+# Telegram and Discord announcement of a stable XZG-MT release (ported from xyzroe/XZG). Runs:
+#  - from build-binaries.yml after a v* tag published the release (GITHUB_TOKEN releases do not raise `release` events)
+#  - when a person publishes a release or promotes a prerelease (`released`)
+#  - by hand (default tag = /releases/latest; nightly and prereleases are refused; dry_run = print only)
+# Own text for a release: .github/announcements/<tag>.md (else the release notes are sent).
+# Timeouts, 429 and 5xx are retried by tools/release/notify_send.py (up to about 19 minutes).
+# Telegram: topic vars.TELEGRAM_THREAD_ID (or the older secret of the same name), Russian machine translation (secrets.DEEPL_API_KEY; English if it fails).
+# Discord: one message with embeds. Offline test: tools/test/notify_send_test.py.
 on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
   release:
-    types: [published]  
-  workflow_dispatch:  
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (empty = the Latest release; nightly and prereleases are refused)"
+        required: false
+        default: ""
+      target:
+        description: "Where to send (a test run can send to one messenger only)"
+        type: choice
+        options: [both, telegram, discord]
+        default: both
+      dry_run:
+        description: "Dry run: print the messages, send nothing"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: notify-release-${{ inputs.tag || github.event.release.tag_name || 'latest' }}
+  cancel-in-progress: false
+
 jobs:
-  prepare:
-    name: Prepare Notification Assets
+  send:
     runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.release_data.outputs.version }}
-      url: ${{ steps.release_data.outputs.url }}
-      title: ${{ steps.release_data.outputs.title }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false  # one messenger failing must not stop (or resend) the other
+      matrix:
+        target: ${{ fromJSON(inputs.target == 'telegram' && '["telegram"]' || inputs.target == 'discord' && '["discord"]' || '["telegram","discord"]') }}
     steps:
-      - name: Get release data
-        id: release_data
-        run: |
-          API_RESPONSE=$(curl -s -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" "https://api.github.com/repos/${{ github.repository }}/releases/latest")
-          VERSION=$(echo "$API_RESPONSE" | jq -r '.tag_name')
-          RELEASE_URL=$(echo "$API_RESPONSE" | jq -r '.html_url')
-          
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "url=$RELEASE_URL" >> "$GITHUB_OUTPUT"
-          echo "title=🎉 New Release of MT" >> "$GITHUB_OUTPUT"
-
-      - name: Download OpenGraph image
-        run: |
-          IMAGE_URL="https://opengraph.githubassets.com/0.1.0/${{ github.repository }}/releases/tag/${{ steps.release_data.outputs.version }}"
-          echo "📥 Downloading OpenGraph image from: $IMAGE_URL"
-          
-          # Try to download with retries (in case image is still generating)
-          for i in {1..5}; do
-            if curl -s -L -o release-image.png "$IMAGE_URL"; then
-              if [ -s release-image.png ]; then
-                if file --mime-type release-image.png | grep -q "image/"; then
-                  echo "✅ Image downloaded successfully (attempt $i)"
-                  ls -lh release-image.png
-                  break
-                else
-                  echo "⚠️ Downloaded file is not an image (attempt $i)"
-                  cat release-image.png
-                fi
-              fi
-            fi
-            echo "⏳ Attempt $i failed, waiting $((i*3)) seconds..."
-            sleep $((i*3))
-          done
-          
-          if [ ! -f release-image.png ] || ! file --mime-type release-image.png | grep -q "image/"; then
-            echo "❌ Failed to download a valid image."
-            exit 1
-          fi
-
-      - name: Upload release image
-        uses: actions/upload-artifact@v7
+      - uses: actions/checkout@v7
         with:
-          name: release-image
-          path: release-image.png
-          retention-days: 1
-
-  notify-telegram:
-    name: Send Telegram Notification
-    needs: prepare
-    runs-on: ubuntu-latest
-    if: success()
-    env:
-      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-      TELEGRAM_THREAD_ID: ${{ secrets.TELEGRAM_THREAD_ID }}
-    steps:
-      - name: Download release image
-        uses: actions/download-artifact@v8
-        with:
-          name: release-image
-
-      - name: Send Telegram Notification about release
-        if: env.TELEGRAM_BOT_TOKEN != '' && env.TELEGRAM_CHAT_ID != '' && env.TELEGRAM_THREAD_ID != ''
+          # by hand: the dispatched ref (test a branch with --ref); release triggers: the default branch
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || github.event.repository.default_branch }}
+      - name: Send ${{ matrix.target }} notification
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_THREAD_ID: ${{ vars.TELEGRAM_THREAD_ID || secrets.TELEGRAM_THREAD_ID }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+          DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: |
-          CAPTION=$'*${{ needs.prepare.outputs.title }}: ${{ needs.prepare.outputs.version }}*\n\n[View on GitHub](${{ needs.prepare.outputs.url }})'
-          
-          curl -s -X POST "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendPhoto" \
-            -F chat_id="${{ secrets.TELEGRAM_CHAT_ID }}" \
-            -F message_thread_id="${{ secrets.TELEGRAM_THREAD_ID }}" \
-            -F parse_mode="Markdown" \
-            -F photo="@release-image.png" \
-            -F caption="$CAPTION"
-
-  notify-discord:
-    name: Send Discord Notification
-    needs: prepare
-    runs-on: ubuntu-latest
-    if: success()
-    env:
-      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-    steps:
-      - name: Download release image
-        uses: actions/download-artifact@v8
-        with:
-          name: release-image
-
-      - name: Send Discord Notification
-        if: env.DISCORD_WEBHOOK != ''
-        run: |
-          # Construct JSON payload using jq to handle escaping safely
-          JSON_PAYLOAD=$(jq -n \
-            --arg title "${{ needs.prepare.outputs.title }}" \
-            --arg version "${{ needs.prepare.outputs.version }}" \
-            --arg url "${{ needs.prepare.outputs.url }}" \
-            '{
-              embeds: [{
-                title: $title,
-                description: ($version + "\n\n[View on GitHub](" + $url + ")"),
-                color: 3066993,
-                image: { url: "attachment://release-image.png" }
-              }]
-            }')
-          
-          curl -s -X POST "${{ secrets.DISCORD_WEBHOOK }}" \
-            -F "file=@release-image.png" \
-            -F "payload_json=$JSON_PAYLOAD"
+          TAG=$(tools/release/notify_tag.sh "$GITHUB_REPOSITORY" "$TAG")
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body -q .body > "$RUNNER_TEMP/notes.md"
+          python3 tools/release/notify_send.py ${{ matrix.target }} "$TAG" "$RUNNER_TEMP/notes.md"

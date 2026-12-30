@@ -203,6 +203,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  notify:  # Telegram + Discord after the release is published (GITHUB_TOKEN releases raise no `release` event)
+    needs: [release, version-bump]
+    if: needs.release.result == 'success' && !github.event.repository.private
+    uses: ./.github/workflows/notify-release.yml
+    with:
+      tag: v${{ needs.version-bump.outputs.version }}
+    secrets: inherit
+
   build-go:
     name: Build Go binaries (macos-latest)
     runs-on: macos-latest

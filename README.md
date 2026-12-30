@@ -27,7 +27,8 @@ The web front end performs local flashing via the WebSerial and WebUSB APIs, off
 - 📂 Flash firmware from a local file or select from a provided list.
 - 📝 List of cloud firmware with descriptions
 - 🦾 Automatically detects chip model, flash size, IEEE, and firmware version
-- 💾 Backup, restore, and erase NVRAM
+- 💾 Backup, restore, and erase NVRAM (TI Z-Stack NV items, Silicon Labs EmberZNet NVM3 tokens)
+- 🔁 Open Coordinator Backup (OCB, the zigpy / Zigbee2MQTT / ZHA format): export from the stick, restore into it, and offline conversion between native dumps and OCB ([details](docs/open-coordinator-backup.md))
 
 ## 💻 Supported Chips
 
@@ -172,6 +173,8 @@ For step-by-step guides and detailed documentation, explore the following:
 - 🌐 Web UI: [README](web-page/README.md)
 - 🚀 WebSocket bridge — [README](bridge/README.md)
 - 🏠 Home Assistant add-on: [README](xzg-multi-tool-addon/README.md)
+- 🔁 Open Coordinator Backup: [notes](docs/open-coordinator-backup.md)
+- 🏷️ Releases and announcements: [docs/releases.md](docs/releases.md)
 - 🤖 AI Generated Wiki: [DeepWiki](https://deepwiki.com/xyzroe/XZG-MT)
 
 ## 👥 Community
@@ -238,7 +241,9 @@ Below are key technologies used across the projects (click the badges for quick 
 - web-page/ — The web frontend. Contains source TypeScript, build scripts, favicon and static assets.
 - bridge/ - The small Go app that bridges WebSocket ↔ TCP, supports mDNS discovery and exposing local serial ports as TCP servers.
 - xzg-multi-tool-addon/ — Home Assistant add-on wrapper for the bridge.
-- docs - Folder consisting the documentation about this project.
+- docs/ — Documentation (devices, how-to guides, OCB notes, release process).
+- .github/workflows/ — Build/release (tag `v*`), release-notes draft, release announcements.
+- tools/ — Repository tooling (release announcement sender and its offline tests).
 - LICENSE — License for the whole repository (MIT).
 - repository.json — repository metadata.
 
