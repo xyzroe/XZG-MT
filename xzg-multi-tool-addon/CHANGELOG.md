@@ -1,3 +1,9 @@
+## v0.4.6
+
+- ci: release notifications like XZG, docs update (#135) by @xyzroe
+- fix(ocb): NVM3 NONCE_COUNTER holds the frame counter in units of 4096 (#134) by @xyzroe
+- feat(web): Open Coordinator Backup export/import and dump conversion (#133) by @xyzroe
+
 ## v0.4.5
 
 - fix(web): close the SLZB-07 toggle column that broke the layout (#132) by @xyzroe
