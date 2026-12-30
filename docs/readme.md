@@ -7,6 +7,8 @@ This directory contains all the documentation for the XZG Multi-tool project, in
 ### Files
 
 - **`devices.md`**: Comprehensive list of supported devices, features, and device-specific notes. This is the go-to resource for understanding what chips and tools XZG-MT can work with.
+- **`open-coordinator-backup.md`**: Open Coordinator Backup (OCB) export/import and dump conversion: how to use it, field mapping for TI Z-Stack and Silicon Labs EmberZNet, hardware findings.
+- **`releases.md`**: How releases are made and how they are announced in Telegram and Discord.
 
 ### Directories
 
